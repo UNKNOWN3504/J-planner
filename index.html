@@ -136,8 +136,9 @@ input,textarea,select{font:inherit;color:var(--text)}
 
 /* Bottom bar */
 .bottombar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;z-index:55;padding:10px 14px calc(10px + var(--sab));background:linear-gradient(180deg,rgba(246,248,250,0),rgba(246,248,250,.95) 30%);display:flex;gap:8px}
+.bottombar .upd{width:84px;height:50px;border-radius:14px;background:var(--orange);color:#fff;font-weight:800;box-shadow:0 6px 16px rgba(217,114,74,.28)}
 .bottombar .main{flex:1;height:50px;border-radius:14px;background:var(--navy);color:#fff;font-weight:800;font-size:16px;box-shadow:0 6px 16px rgba(27,75,122,.3)}
-.bottombar .set{width:90px;height:50px;border-radius:14px;background:#fff;border:1px solid var(--line);font-weight:700;color:var(--navy);box-shadow:var(--shadow)}
+.bottombar .set{width:84px;height:50px;border-radius:14px;background:#fff;border:1px solid var(--line);font-weight:700;color:var(--navy);box-shadow:var(--shadow)}
 
 /* Overview */
 #pageOv{padding:6px 14px 0}
@@ -287,6 +288,13 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
 .ckadd button{height:42px;padding:0 14px;border-radius:11px;background:var(--navy);color:#fff;font-weight:800;flex:none}
 .pagetabs button{font-size:14px}
 
+.upr{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.upr b{display:block;font-size:15px;margin-bottom:4px}
+.upr .tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-bottom:6px}
+.upr .tag.new{background:#e3f4ee;color:#2f7a62}.upr .tag.up{background:#e6eff8;color:var(--navy)}
+.upr ul{margin:4px 0 0;padding-left:18px;font-size:13px;color:#43505d}
+.upr li{margin:2px 0}
+
 /* Toast & alarm */
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -349,6 +357,7 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
 
   <div class="bottombar" id="bottomBar">
     <button class="main" id="addItemBtn">+ 일정 추가</button>
+    <button class="upd" id="updBtn">업데이트</button>
     <button class="set" id="settingsBtn">설정</button>
   </div>
 </div>
@@ -363,6 +372,7 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
 <div class="alarmpop" id="alarmPop"></div>
 <input type="file" id="bgInput" accept="image/*" class="hidden">
 <input type="file" id="importInput" accept="application/json,.json" class="hidden">
+<input type="file" id="updFile" accept="application/json,.json,text/plain" class="hidden">
 
 <script>
 (function(){
@@ -884,6 +894,9 @@ function settingsSheet(){
     '<div class="setgrp"><h4>알림</h4><button class="setrow" id="sNoti"><span>브라우저 알림 권한<br><small>'+permTxt+'</small></span><span class="go">요청</span></button><div class="setrow"><small>알람은 J플래너가 열려 있을 때만 동작해요 (15초마다 확인). 휴대폰 잠금 상태에서도 받으려면 캘린더(.ics)로 내보내세요.</small></div></div>'+
     '<div class="setgrp"><h4>가계부</h4><button class="setrow" id="sBudget"><span>통화·환율·예산 설정<br><small>'+(t.cur?'1 '+t.cur+' = '+(t.rate?numFmt(t.rate)+'원':'환율 미입력'):'현지 통화 미설정')+(t.budget?' · 예산 '+won(t.budget):'')+'</small></span><span class="go">설정</span></button>'+
     '<button class="setrow" id="sCsv"><span>가계부 CSV 내보내기<br><small>엑셀·구글 시트에서 열 수 있어요</small></span><span class="go">내보내기</span></button></div>'+
+    '<div class="setgrp"><h4>업데이트</h4><button class="setrow" id="sUpd"><span>클립보드의 JSON 적용<br><small>Claude가 준 JSON을 복사한 뒤 누르세요</small></span><span class="go">업데이트</span></button>'+
+    '<button class="setrow" id="sPaste"><span>직접 붙여넣기·파일로 업데이트</span><span class="go">열기</span></button>'+
+    (LS.get('jplanner.undo',null)?'<button class="setrow" id="sUndo"><span>마지막 업데이트 되돌리기<br><small>'+(function(){var u=LS.get('jplanner.undo',null);var d=new Date(u.at);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' 업데이트 이전 상태로';})()+'</small></span><span class="go">되돌리기</span></button>':'')+'</div>'+
     '<div class="setgrp"><h4>데이터</h4><button class="setrow" id="sIcs"><span>전체 일정 캘린더(.ics) 내보내기</span><span class="go">내보내기</span></button>'+
     '<button class="setrow" id="sExport"><span>JSON 백업 내보내기<br><small>모든 여행 + 배경 사진</small></span><span class="go">내보내기</span></button>'+
     '<button class="setrow" id="sImport"><span>JSON 불러오기<br><small>현재 데이터를 백업 파일로 바꿔요</small></span><span class="go">불러오기</span></button>'+
@@ -901,6 +914,9 @@ function settingsSheet(){
     });
     $('#sIcs',b).addEventListener('click',function(){var t=trip();if(!t.items.length){toast('내보낼 일정이 없어요');return;}download(fileSafe(t.title)+'.ics','text/calendar;charset=utf-8',icsWrap(sortItems(t.items).map(function(it){return vevent(it,t);}),t.title));toast('캘린더 파일을 만들었어요');});
     $('#sBudget',b).addEventListener('click',budgetSetSheet);
+    $('#sUpd',b).addEventListener('click',updateFromClipboard);
+    $('#sPaste',b).addEventListener('click',function(){pasteSheet('');});
+    var su=$('#sUndo',b);if(su)su.addEventListener('click',function(){arm(this.querySelector('.go'),'한 번 더',undoUpdate);});
     $('#sCsv',b).addEventListener('click',exportCSV);
     $('#sExport',b).addEventListener('click',function(){var bgs={};state.trips.forEach(function(t){var g=LS.get(BGKEY+t.id,null);if(g)bgs[t.id]=g;});download('jplanner-backup-'+ymd(new Date()).replace(/-/g,'')+'.json','application/json',JSON.stringify({app:'jplanner',version:1,exportedAt:new Date().toISOString(),data:state,bgs:bgs}));toast('백업 파일을 만들었어요');});
     $('#sImport',b).addEventListener('click',function(){$('#importInput').click();});
@@ -1158,6 +1174,147 @@ function ckGroupSheet(gi){
     $('#gReset',b).addEventListener('click',function(){var tt=trip();tt.checks.forEach(function(c){if(c.g===g)c.done=false;});save();closeSheet();renderCheck();toast('체크를 모두 해제했어요');});
     $('#gDel',b).addEventListener('click',function(){arm(this,'한 번 더 누르면 삭제',function(){var tt=trip();tt.checkGroups.splice(gi,1);tt.checks=tt.checks.filter(function(c){return c.g!==g;});if(!tt.checkGroups.length)tt.checkGroups=['준비물'];save();closeSheet();renderCheck();toast('그룹을 삭제했어요');});});
   });
+}
+
+/* ---------- Update from clipboard ---------- */
+function extractJSON(txt){
+  txt=String(txt||'').trim();if(!txt)return null;
+  var m=txt.match(/```(?:json)?\s*([\s\S]*?)```/i);if(m)txt=m[1].trim();
+  try{return JSON.parse(txt);}catch(e){}
+  var a=txt.search(/[\[{]/),b=Math.max(txt.lastIndexOf('}'),txt.lastIndexOf(']'));
+  if(a>=0&&b>a){try{return JSON.parse(txt.slice(a,b+1));}catch(e){}}
+  return null;
+}
+function incomingTrips(j){
+  if(!j||typeof j!=='object')return null;
+  if(Array.isArray(j))return j.filter(function(x){return x&&typeof x==='object';});
+  if(j.data&&Array.isArray(j.data.trips))return j.data.trips;
+  if(Array.isArray(j.trips))return j.trips;
+  if(j.title||j.items||j.start)return [j];
+  return null;
+}
+function findMatch(raw){
+  var t=null;
+  if(raw.id)t=state.trips.filter(function(x){return x.id===raw.id;})[0];
+  if(!t&&raw.title)t=state.trips.filter(function(x){return x.title===String(raw.title);})[0];
+  return t||null;
+}
+function planOf(raw){
+  var inc=normTrip(raw),ex=findMatch(raw),p={raw:raw,inc:inc,ex:ex,lines:[]};
+  if(!ex){
+    p.lines.push(md(inc.start)+' – '+md(inc.end)+' · 일정 '+inc.items.length+'개 · 항공편 '+inc.flights.length+'개');
+    if(inc.checks.length)p.lines.push('체크리스트 '+inc.checks.length+'개');
+    if(inc.expenses.length)p.lines.push('지출 '+inc.expenses.length+'건');
+    return p;
+  }
+  if(raw.title&&inc.title!==ex.title)p.lines.push('제목: '+ex.title+' → '+inc.title);
+  if((validYmd(raw.start)&&raw.start!==ex.start)||(validYmd(raw.end)&&raw.end!==ex.end))p.lines.push('기간: '+md(ex.start)+'–'+md(ex.end)+' → '+md(validYmd(raw.start)?raw.start:ex.start)+'–'+md(validYmd(raw.end)?raw.end:ex.end));
+  if(Array.isArray(raw.items)){
+    var key=function(i){return i.day+'|'+i.name;},ok={},nk={};
+    ex.items.forEach(function(i){ok[key(i)]=i;});inc.items.forEach(function(i){nk[key(i)]=i;});
+    var add=inc.items.filter(function(i){return !ok[key(i)];}),del=ex.items.filter(function(i){return !nk[key(i)];});
+    var chg=inc.items.filter(function(i){var o=ok[key(i)];return o&&(o.time!==i.time||o.place!==i.place||o.memo!==i.memo||o.move!==i.move||o.cat!==i.cat||o.alarm!==i.alarm);});
+    p.lines.push('일정: '+ex.items.length+'개 → '+inc.items.length+'개');
+    var nm=function(a){return a.slice(0,4).map(function(i){return mdShort(i.day)+' '+i.name;}).join(', ')+(a.length>4?' 외 '+(a.length-4)+'개':'');};
+    if(add.length)p.lines.push('추가 '+add.length+': '+nm(add));
+    if(del.length)p.lines.push('삭제 '+del.length+': '+nm(del));
+    if(chg.length)p.lines.push('수정 '+chg.length+': '+nm(chg));
+  }
+  if(Array.isArray(raw.flights))p.lines.push('항공편: '+ex.flights.length+'개 → '+inc.flights.length+'개');
+  if(Array.isArray(raw.cities)&&raw.cities.join()!==ex.cities.join())p.lines.push('도시: '+(inc.cities.join(', ')||'없음'));
+  var nc=inc.checks.filter(function(c){return !ex.checks.some(function(x){return x.g===c.g&&x.text===c.text;});}).length;
+  if(nc)p.lines.push('체크리스트 +'+nc+'개 추가 (기존 항목·체크 상태 유지)');
+  var ne=inc.expenses.filter(function(e){return !ex.expenses.some(function(x){return x.id===e.id||(x.day===e.day&&x.name===e.name&&x.amount===e.amount);});}).length;
+  if(ne)p.lines.push('지출 +'+ne+'건 추가 (기존 기록 유지)');
+  if((raw.cur!==undefined&&inc.cur!==ex.cur)||(raw.rate!==undefined&&inc.rate!==ex.rate)||(raw.budget!==undefined&&inc.budget!==ex.budget))p.lines.push('통화·환율·예산 변경');
+  if(!p.lines.length)p.lines.push('바뀌는 내용이 없어요');
+  return p;
+}
+function applyPlan(p){
+  var raw=p.raw,inc=p.inc,ex=p.ex;
+  if(!ex){
+    if(state.trips.some(function(t){return t.id===inc.id;}))inc.id=uid();
+    state.trips.push(inc);return inc;
+  }
+  if(raw.title)ex.title=inc.title;
+  if(validYmd(raw.start))ex.start=raw.start;
+  if(validYmd(raw.end))ex.end=raw.end<ex.start?ex.start:raw.end;
+  if(raw.note!==undefined)ex.note=inc.note;
+  if(Array.isArray(raw.cities))ex.cities=inc.cities;
+  if(Array.isArray(raw.flights))ex.flights=inc.flights;
+  if(Array.isArray(raw.items)){
+    var old=ex.items;
+    ex.items=inc.items.map(function(it){
+      var o=old.filter(function(x){return x.id===it.id;})[0]||old.filter(function(x){return x.day===it.day&&x.name===it.name;})[0];
+      if(o){
+        if(!it.userDocs.length&&o.userDocs&&o.userDocs.length)it.userDocs=o.userDocs;
+        if(!hasXY(it)&&hasXY(o)&&(it.place||'')===(o.place||'')){it.lat=o.lat;it.lng=o.lng;}
+      }
+      return it;
+    });
+  }
+  if(raw.cur!==undefined)ex.cur=inc.cur;
+  if(raw.rate!==undefined)ex.rate=inc.rate;
+  if(raw.budget!==undefined)ex.budget=inc.budget;
+  inc.expenses.forEach(function(e){if(!ex.expenses.some(function(x){return x.id===e.id||(x.day===e.day&&x.name===e.name&&x.amount===e.amount);}))ex.expenses.push(e);});
+  if(Array.isArray(raw.checks)&&raw.checks.length){
+    inc.checkGroups.forEach(function(g){if(ex.checkGroups.indexOf(g)<0&&inc.checks.some(function(c){return c.g===g;}))ex.checkGroups.push(g);});
+    inc.checks.forEach(function(c){if(!ex.checks.some(function(x){return x.g===c.g&&x.text===c.text;}))ex.checks.push(c);});
+  }
+  return ex;
+}
+function processUpdateText(txt){
+  var j=extractJSON(txt),list=incomingTrips(j);
+  if(!list||!list.length)return false;
+  var plans=list.map(planOf);
+  var html=plans.map(function(p){
+    return '<div class="upr"><span class="tag '+(p.ex?'up">업데이트':'new">새 여행')+'</span><b>'+esc(p.ex?p.ex.title:p.inc.title)+'</b><ul>'+p.lines.map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul></div>';
+  }).join('')+
+  (plans.some(function(p){return p.ex;})?'<div class="hint" style="margin-bottom:12px">앱에서 직접 적은 지출·체크리스트·첨부파일은 유지돼요. 일정 목록은 JSON 내용으로 바뀌므로, 앱에서만 고친 일정은 덮어써져요. 설정에서 되돌릴 수 있어요.</div>':'')+
+  '<div class="btnrow"><button class="btn pri" id="uApply">적용</button><button class="btn" id="uCancel">취소</button></div>';
+  openSheet('업데이트 확인',html,function(b){
+    $('#uCancel',b).addEventListener('click',closeSheet);
+    $('#uApply',b).addEventListener('click',function(){
+      var before=JSON.stringify(state);
+      var undoOk=LS.set('jplanner.undo',{at:Date.now(),data:JSON.parse(before)});
+      var touched=plans.map(applyPlan);
+      state.trips=state.trips.map(normTrip);
+      var first=state.trips.filter(function(t){return t.id===touched[0].id;})[0]||state.trips[0];
+      state.activeId=first.id;
+      if(!save()){state=JSON.parse(before);toast('저장 공간이 부족해 적용하지 못했어요');return;}
+      closeSheet();selDay=defaultDay(first);ovIdx=0;renderAll();
+      toast('업데이트했어요'+(undoOk?'':' (되돌리기 백업은 공간 부족으로 생략)'));
+      state.trips.forEach(function(t){t.items.forEach(function(it){if(!hasXY(it)&&(it.place||it.name))geocode(t.id,it.id);});});
+    });
+  });
+  return true;
+}
+function updateFromClipboard(){
+  if(navigator.clipboard&&navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(t){
+      if(!processUpdateText(t))pasteSheet('클립보드에 J플래너 JSON이 없어요. Claude가 준 JSON 코드 블록의 복사 버튼을 누른 뒤 다시 시도하거나, 아래에 붙여넣어 주세요.');
+    }).catch(function(){pasteSheet('클립보드를 읽지 못했어요. 아래 칸을 길게 눌러 붙여넣어 주세요.');});
+  }else pasteSheet('이 브라우저는 클립보드 바로 읽기를 지원하지 않아요. 아래 칸에 붙여넣어 주세요.');
+}
+function pasteSheet(msg){
+  var html=(msg?'<div class="note" style="margin:0 0 12px">'+esc(msg)+'</div>':'')+
+    '<div class="fld"><label for="uText">JSON 붙여넣기</label><textarea class="inp" id="uText" style="min-height:160px;font-family:ui-monospace,Menlo,monospace;font-size:13px" placeholder="{ ... }"></textarea></div>'+
+    '<div class="btnrow"><button class="btn pri" id="uGo">확인</button><button class="btn" id="uFile">파일 선택</button><button class="btn" id="uX">취소</button></div>';
+  openSheet('업데이트',html,function(b){
+    $('#uX',b).addEventListener('click',closeSheet);
+    $('#uFile',b).addEventListener('click',function(){$('#updFile').click();});
+    $('#uGo',b).addEventListener('click',function(){if(!processUpdateText($('#uText',b).value))toast('J플래너 JSON 형식이 아니에요');});
+  });
+}
+$('#updFile').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  var r=new FileReader();r.onload=function(){if(!processUpdateText(r.result))toast('J플래너 JSON 형식이 아니에요');};r.readAsText(f);
+});
+function undoUpdate(){
+  var u=LS.get('jplanner.undo',null);if(!u||!u.data||!Array.isArray(u.data.trips)){toast('되돌릴 기록이 없어요');return;}
+  state={trips:u.data.trips.map(normTrip),activeId:u.data.activeId};
+  if(!state.trips.some(function(t){return t.id===state.activeId;}))state.activeId=state.trips[0].id;
+  save();LS.del('jplanner.undo');closeSheet();switchTrip(state.activeId,true);toast('업데이트 이전으로 되돌렸어요');
 }
 
 /* ---------- Overview / Map ---------- */
@@ -1430,6 +1587,7 @@ $('#newTripBtn').addEventListener('click',function(){tripSheet(null);});
 $('#camBtn').addEventListener('click',function(){$('#bgInput').click();});
 $('#addItemBtn').addEventListener('click',function(){if(page==='budget')expSheet(null,selDay);else if(page==='check')ckItemSheet(null,0);else itemSheet(null,selDay);});
 $('#settingsBtn').addEventListener('click',settingsSheet);
+$('#updBtn').addEventListener('click',updateFromClipboard);
 
 function renderAll(){renderTop();renderDayTabs();renderPlan();if(page==='ov')renderOverview();if(page==='budget')renderBudget();if(page==='check')renderCheck();}
 renderAll();
