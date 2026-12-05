@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>J플래너</title>
+<meta name="theme-color" content="#1b4b7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="J플래너">
+<link rel="manifest" id="manifestLink" href="data:application/manifest+json,%7B%22name%22%3A%22J%ED%94%8C%EB%9E%98%EB%84%88%22%2C%22short_name%22%3A%22J%ED%94%8C%EB%9E%98%EB%84%88%22%2C%22display%22%3A%22standalone%22%2C%22theme_color%22%3A%22%231b4b7a%22%2C%22background_color%22%3A%22%23f6f8fa%22%7D">
+<link rel="apple-touch-icon" id="appleIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231b4b7a'/%3E%3Ctext x='90' y='122' font-size='100' font-weight='800' text-anchor='middle' fill='white' font-family='sans-serif'%3EJ%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --navy:#1b4b7a;--blue:#3f7cb0;--orange:#d9724a;--gold:#e0a94e;
+  --bg:#f6f8fa;--card:#fff;--line:#e5e9ee;--text:#1c2733;--sub:#6b7a89;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --ab:56px;--dt:70px;
+  --r:14px;--shadow:0 2px 10px rgba(28,39,51,.06),0 1px 2px rgba(28,39,51,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:#e9edf2;color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+#app{max-width:480px;margin:0 auto;background:var(--bg);min-height:100vh;position:relative;padding-bottom:calc(92px + var(--sab))}
+#app.ov{padding-bottom:calc(16px + var(--sab))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;transition:transform .12s ease,background .15s,opacity .15s}
+button:active{transform:scale(.95)}
+input,textarea,select{font:inherit;color:var(--text)}
+.hidden{display:none!important}
+
+/* App bar */
+.appbar{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:var(--sat) 12px 0;height:calc(var(--ab) + var(--sat));display:flex;align-items:center;gap:8px}
+.logo{display:flex;align-items:center;gap:6px;font-weight:800;color:var(--navy);font-size:16px;letter-spacing:-.3px;flex:none}
+.logo i{width:26px;height:26px;border-radius:8px;background:var(--navy);color:#fff;font-style:normal;display:grid;place-items:center;font-size:15px}
+.ab-btn{height:34px;padding:0 10px;border-radius:10px;background:#eef2f6;font-size:13px;font-weight:600;color:var(--navy);flex:none}
+.trip-btn{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 10px;display:flex;align-items:center;gap:4px;font-weight:700;font-size:14px}
+.trip-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
+.trip-btn em{font-style:normal;color:var(--sub);font-size:11px}
+.plus-btn{width:34px;height:34px;border-radius:10px;background:var(--navy);color:#fff;font-size:22px;line-height:1;flex:none;display:grid;place-items:center}
+
+/* Hero */
+.hero{position:relative;height:210px;color:#fff;padding:18px 18px 16px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(135deg,#1b4b7a 0%,#3f7cb0 60%,#6fa0c8 100%);background-size:cover;background-position:center;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 15%,rgba(224,169,78,.35),transparent 45%),radial-gradient(circle at 10% 110%,rgba(217,114,74,.35),transparent 50%)}
+.hero.photo::before{background:linear-gradient(180deg,rgba(0,0,0,.08) 0%,rgba(0,0,0,.15) 40%,rgba(10,25,40,.72) 100%)}
+.hero>*{position:relative}
+.hero .lbl{font-size:12px;font-weight:600;opacity:.9;letter-spacing:.3px}
+.hero h1{margin:2px 0 4px;font-size:26px;line-height:1.2;letter-spacing:-.6px;font-weight:800;word-break:keep-all}
+.hero .sub{font-size:13px;opacity:.92}
+.dday{position:absolute;top:16px;left:18px;background:var(--orange);color:#fff;font-weight:800;font-size:12px;padding:5px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.dday.on{background:var(--gold);color:#2a1f08}
+.dday.end{background:rgba(255,255,255,.25)}
+.cam{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center}
+.cam svg{width:20px;height:20px}
+
+/* Page tabs */
+.pagetabs{display:flex;gap:6px;padding:12px 14px 0;background:var(--bg)}
+.pagetabs button{flex:1;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);font-weight:700;color:var(--sub)}
+.pagetabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* Day tabs */
+.daytabs{position:sticky;top:calc(var(--ab) + var(--sat));z-index:50;background:rgba(246,248,250,.97);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none;border-bottom:1px solid transparent}
+.daytabs.stuck{border-bottom-color:var(--line)}
+.daytabs::-webkit-scrollbar{display:none}
+.chip{flex:none;min-width:64px;padding:6px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);text-align:center;line-height:1.2}
+.chip .w{font-size:11px;color:var(--sub);display:block}
+.chip .d{font-size:15px;font-weight:800;display:block}
+.chip .c{font-size:10px;color:var(--sub);display:block;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.sun .w{color:#c9443a}.chip.sat .w{color:#3f7cb0}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.on .w,.chip.on .c{color:rgba(255,255,255,.8)}
+.chip.today:not(.on){border-color:var(--orange)}
+
+/* Sections */
+.wrap{padding:6px 14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 8px}
+.sec-h h2{font-size:15px;margin:0;font-weight:800;letter-spacing:-.3px}
+.sec-h small{color:var(--sub);font-size:12px}
+.link-btn{font-size:13px;font-weight:700;color:var(--blue);padding:4px 6px}
+
+/* Flights */
+.flight{padding:14px 14px 12px;margin-bottom:8px;width:100%;text-align:left;display:block}
+.flight .top{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:6px}
+.flight .top b{color:var(--navy)}
+.frow{display:flex;align-items:center;gap:8px}
+.fend{flex:1;min-width:0}
+.fend.r{text-align:right}
+.fend .code{font-size:26px;font-weight:800;letter-spacing:.5px;color:var(--text);line-height:1.1}
+.fend .city{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fend .tm{font-size:14px;font-weight:700;color:var(--navy)}
+.fmid{flex:none;width:80px;display:flex;flex-direction:column;align-items:center;color:var(--blue)}
+.fmid .ln{width:100%;height:0;border-top:2px dashed #c7d3df;position:relative;margin:10px 0}
+.fmid .ln span{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);background:#fff;padding:0 4px;font-size:18px}
+.add-flight{width:100%;border:1.5px dashed #c7d3df;border-radius:var(--r);padding:12px;color:var(--blue);font-weight:700;background:#fbfcfd}
+
+/* Docs */
+.docs{padding:4px 0}
+.doc{display:flex;align-items:center;gap:10px;padding:10px 14px;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.doc:last-child{border-bottom:0}
+.doc .ty{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}
+.doc .ty.pdf{background:#fbe7e1;color:#c0502a}.doc .ty.img{background:#e3eef8;color:#2d6699}
+.doc .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc .mt{font-size:12px;color:var(--sub)}
+.doc .tx{min-width:0;flex:1}
+.docs-empty{padding:14px;color:var(--sub);font-size:13px}
+
+/* Day sections & item cards */
+.day{scroll-margin-top:calc(var(--ab) + var(--sat) + var(--dt) + 6px);padding-top:6px}
+.dayhead{display:flex;align-items:center;gap:8px;margin:12px 2px 8px;font-weight:800;font-size:15px}
+.dayhead .dn{background:var(--navy);color:#fff;font-size:11px;padding:3px 8px;border-radius:999px;letter-spacing:.4px}
+.dayhead .dc{color:var(--sub);font-weight:600;font-size:13px}
+.item{display:flex;gap:12px;padding:14px;margin-bottom:10px;scroll-margin-top:calc(var(--ab) + var(--sat) + var(--dt) + 12px);transition:box-shadow .3s,border-color .3s}
+.item.flash{border-color:var(--orange);box-shadow:0 0 0 3px rgba(217,114,74,.25),var(--shadow);animation:flash 1.6s ease}
+@keyframes flash{0%,100%{background:#fff}25%,60%{background:#fff4ef}}
+.ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;flex:none}
+.ib{flex:1;min-width:0}
+.r1{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.r1 .tm{font-weight:800;color:var(--navy);font-size:14px;font-variant-numeric:tabular-nums}
+.r1 .nm{font-weight:800;font-size:16px;letter-spacing:-.3px;word-break:keep-all}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#eef2f6;color:var(--sub)}
+.badge.al{background:#fdf3e2;color:#9a6a17}
+.badge.mv{background:#e6eff8;color:var(--navy)}
+.r2{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.r2 .ct{font-size:12px;font-weight:700}
+.memo{margin:6px 0 0;font-size:13px;color:#43505d;white-space:pre-wrap;word-break:break-word}
+.plc{margin-top:4px;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.acts button{font-size:12px;font-weight:700;padding:6px 9px;border-radius:9px;background:#f1f4f7;color:#34495c}
+.acts button.pri{background:#e6eff8;color:var(--navy)}
+.acts button.del{color:#b8442c}
+.acts button.armed,.armed{background:#c9443a!important;color:#fff!important}
+.empty{border:1.5px dashed #d3dce5;border-radius:var(--r);padding:18px;text-align:center;color:var(--sub);font-size:14px;margin-bottom:10px}
+.empty button{display:block;margin:8px auto 0;color:var(--blue);font-weight:700;font-size:13px}
+
+/* Bottom bar */
+.bottombar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;z-index:55;padding:10px 14px calc(10px + var(--sab));background:linear-gradient(180deg,rgba(246,248,250,0),rgba(246,248,250,.95) 30%);display:flex;gap:8px}
+.bottombar .main{flex:1;height:50px;border-radius:14px;background:var(--navy);color:#fff;font-weight:800;font-size:16px;box-shadow:0 6px 16px rgba(27,75,122,.3)}
+.bottombar .set{width:90px;height:50px;border-radius:14px;background:#fff;border:1px solid var(--line);font-weight:700;color:var(--navy);box-shadow:var(--shadow)}
+
+/* Overview */
+#pageOv{padding:6px 14px 0}
+.mapbox{position:relative;isolation:isolate;z-index:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#e8edf2}
+#map{height:56vh;min-height:300px;max-height:560px;width:100%}
+.mapmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--sub);font-size:14px;padding:20px;pointer-events:none}
+.ovinfo{margin-top:10px;padding:14px}
+.ovinfo .now{display:flex;gap:10px;align-items:center}
+.ovinfo .num{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;display:grid;place-items:center;flex:none}
+.ovinfo .t1{font-weight:800;font-size:16px;letter-spacing:-.3px}
+.ovinfo .t2{font-size:12px;color:var(--sub)}
+.ovinfo .nx{margin-top:8px;font-size:13px;color:#43505d;background:#f4f7fa;border-radius:10px;padding:8px 10px}
+.prog{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:var(--sub)}
+.prog .bar{flex:1;height:8px;border-radius:99px;background:#e5e9ee;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--navy));border-radius:99px;transition:width .4s}
+.ovbtns{display:flex;gap:8px;margin-top:12px}
+.ovbtns button{flex:1;height:44px;border-radius:12px;background:#eef2f6;font-weight:800;color:var(--navy)}
+.ovbtns button.nowb{background:var(--orange);color:#fff}
+.pin-wrap{background:none!important;border:none!important}
+.pin{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);display:grid;place-items:center}
+.pin b{transform:rotate(45deg);color:#fff;font-size:13px;font-weight:800}
+.pin.done{background:#7d8b99}
+.pin.cur{box-shadow:0 0 0 4px rgba(217,114,74,.45),0 2px 6px rgba(0,0,0,.3)}
+.pin-label{position:absolute;left:15px;bottom:36px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--text);border-radius:8px;padding:2px 7px;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.2);pointer-events:none;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.pin-label em{font-style:normal;color:var(--navy);margin-right:3px}
+.char-wrap{background:none!important;border:none!important}
+.char{position:absolute;left:0;bottom:0;width:48px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.char .sp{display:flex;align-items:flex-end;justify-content:center;height:44px}
+.char.flip .sp{transform:scaleX(-1)}
+.char .sh{width:26px;height:6px;border-radius:50%;background:rgba(0,0,0,.25);margin-top:-2px}
+.char.moving .sp{animation:bob .3s infinite alternate}
+@keyframes bob{from{translate:0 0}to{translate:0 -2px}}
+.leaflet-container{font-family:inherit}
+
+/* Sheet */
+.backdrop{position:fixed;inset:0;z-index:90;background:rgba(15,25,35,.42);opacity:0;pointer-events:none;transition:opacity .25s}
+.backdrop.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;z-index:91;width:100%;max-width:480px;max-height:90vh;background:#fff;border-radius:20px 20px 0 0;transform:translate(-50%,105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.15)}
+.sheet.open{transform:translate(-50%,0)}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:#d6dde4;margin:8px auto 0;flex:none}
+.sheet .sh-h{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 6px;flex:none}
+.sheet .sh-h h3{margin:0;font-size:18px;letter-spacing:-.4px}
+.sheet .x{width:32px;height:32px;border-radius:10px;background:#f1f4f7;font-size:16px;color:var(--sub)}
+.sheet .sb{overflow-y:auto;padding:6px 18px calc(18px + var(--sab));-webkit-overflow-scrolling:touch}
+.fld{margin-bottom:14px}
+.fld>label,.fld .lb{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:6px}
+.inp{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fbfcfd;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
+.inp:focus{border-color:var(--blue);background:#fff}
+.row2c{display:flex;gap:10px}.row2c>*{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:#43505d}
+.chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.hint{font-size:12px;color:var(--sub);margin-top:6px}
+.btnrow{display:flex;gap:8px;margin-top:6px}
+.btn{flex:1;height:48px;border-radius:13px;font-weight:800;font-size:15px;background:#eef2f6;color:var(--navy)}
+.btn.pri{background:var(--navy);color:#fff}
+.btn.dng{background:#fbe9e5;color:#b8442c;flex:.7}
+.filelist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.fi{display:flex;align-items:center;gap:8px;background:#f4f7fa;border-radius:10px;padding:8px 10px;font-size:13px}
+.fi span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fi button{font-size:12px;font-weight:700;color:var(--blue)}
+.fi button.rm{color:#b8442c}
+.filebtn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:12px;border:1.5px dashed #c7d3df;color:var(--blue);font-weight:700;font-size:14px;cursor:pointer;background:#fbfcfd}
+.filebtn input{display:none}
+.fld>label.filebtn{display:inline-flex;margin:0;color:var(--blue);font-size:14px}
+.triprow{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.triprow .pick{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}
+.triprow .ck{width:24px;height:24px;border-radius:50%;border:2px solid #cfd8e1;display:grid;place-items:center;flex:none;color:#fff;font-size:13px;font-weight:800}
+.triprow.on .ck{background:var(--navy);border-color:var(--navy)}
+.triprow .tt{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.triprow .tm{font-size:12px;color:var(--sub)}
+.triprow .sm{font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;background:#f1f4f7;color:#34495c;flex:none}
+.triprow .sm.del{color:#b8442c}
+.setgrp{border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.setgrp h4{margin:0;padding:10px 14px;font-size:12px;color:var(--sub);background:#f8fafb;border-bottom:1px solid var(--line)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left;font-size:14px;font-weight:600}
+.setrow:last-child{border-bottom:0}
+.setrow small{color:var(--sub);font-weight:500;font-size:12px}
+.setrow .go{color:var(--blue);font-weight:700;font-size:13px;flex:none}
+.setrow.dng{color:#b8442c}
+.help-hero{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:16px;padding:18px;margin-bottom:14px}
+.help-hero b{font-size:20px;display:block;margin-bottom:4px}
+.help-hero p{margin:0;font-size:13px;opacity:.92}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.fcard{background:#f6f8fa;border:1px solid var(--line);border-radius:14px;padding:12px}
+.fcard .e{font-size:22px}
+.fcard b{display:block;font-size:14px;margin:4px 0 2px}
+.fcard p{margin:0;font-size:12px;color:var(--sub)}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;padding:8px 0;font-size:14px}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--orange);color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;flex:none}
+.note{background:#fdf6ea;border:1px solid #f1dfbd;color:#7d5a17;border-radius:12px;padding:10px 12px;font-size:12px;margin-top:10px}
+
+/* Toast & alarm */
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.alarmpop{position:fixed;left:50%;top:calc(8px + var(--sat));transform:translate(-50%,-140%);z-index:130;width:calc(100% - 20px);max-width:460px;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;display:flex;gap:12px;align-items:center;transition:transform .35s cubic-bezier(.2,.8,.2,1);border-left:5px solid var(--orange)}
+.alarmpop.show{transform:translate(-50%,0)}
+.alarmpop .e{font-size:26px}
+.alarmpop .tx{flex:1;min-width:0}
+.alarmpop b{display:block;font-size:15px}
+.alarmpop small{color:var(--sub);font-size:12px}
+.alarmpop button{font-weight:800;color:var(--navy);font-size:13px;padding:6px 8px;border-radius:9px;background:#eef2f6}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="appbar">
+    <div class="logo"><i>J</i>J플래너</div>
+    <button class="ab-btn" id="helpBtn">사용법</button>
+    <button class="trip-btn" id="tripBtn"><span id="tripName">여행</span><em>▼</em></button>
+    <button class="plus-btn" id="newTripBtn" aria-label="새 여행">+</button>
+  </header>
+
+  <section class="hero" id="hero">
+    <div class="dday" id="dday">D-0</div>
+    <button class="cam" id="camBtn" aria-label="배경 사진 변경"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+    <div class="lbl" id="heroLbl"></div>
+    <h1 id="heroTitle"></h1>
+    <div class="sub" id="heroSub"></div>
+  </section>
+
+  <nav class="pagetabs">
+    <button id="tabPlan" class="on">일정</button>
+    <button id="tabOv">오버뷰</button>
+  </nav>
+
+  <nav class="daytabs" id="dayTabs"></nav>
+
+  <main id="pagePlan" class="wrap">
+    <div class="sec-h"><h2>항공편</h2><button class="link-btn" id="addFlightTop">+ 항공편 추가</button></div>
+    <div id="flights"></div>
+    <div class="sec-h"><h2>예약 서류함</h2><small id="docCount"></small></div>
+    <div class="card docs" id="docs"></div>
+    <div id="list"></div>
+  </main>
+
+  <main id="pageOv" class="hidden">
+    <div class="mapbox"><div id="map"></div><div class="mapmsg hidden" id="mapMsg"></div></div>
+    <div class="card ovinfo" id="ovInfo"></div>
+  </main>
+
+  <div class="bottombar" id="bottomBar">
+    <button class="main" id="addItemBtn">+ 일정 추가</button>
+    <button class="set" id="settingsBtn">설정</button>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="sh-h"><h3 id="sheetTitle"></h3><button class="x" id="sheetX" aria-label="닫기">✕</button></div>
+  <div class="sb" id="sheetBody"></div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="alarmpop" id="alarmPop"></div>
+<input type="file" id="bgInput" accept="image/*" class="hidden">
+<input type="file" id="importInput" accept="application/json,.json" class="hidden">
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Storage ---------- */
+var KEY='jplanner.v1', BGKEY='jplanner.bg.', FIRED='jplanner.fired', RKEY='jplanner.routes';
+var LS={
+  get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}},
+  del:function(k){try{localStorage.removeItem(k);}catch(e){}},
+  keys:function(){try{return Object.keys(localStorage);}catch(e){return [];}}
+};
+
+/* ---------- Utils ---------- */
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return (n<10?'0':'')+n;}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function pd(s){var p=String(s||'').split('-');return new Date(+p[0],(+p[1]||1)-1,+p[2]||1);}
+function validYmd(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!isNaN(pd(s).getTime());}
+function addDays(s,n){var d=pd(s);d.setDate(d.getDate()+n);return ymd(d);}
+function diffDays(a,b){return Math.round((pd(b)-pd(a))/86400000);}
+var DOW=['일','월','화','수','목','금','토'];
+function dow(s){return DOW[pd(s).getDay()];}
+function md(s){var d=pd(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일';}
+function mdShort(s){var d=pd(s);return (d.getMonth()+1)+'/'+d.getDate();}
+function toMin(t){if(!/^\d{1,2}:\d{2}$/.test(t||''))return null;var p=t.split(':');return (+p[0])*60+(+p[1]);}
+function nowHM(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());}
+function hav(a,b){var R=6371,toR=Math.PI/180,dLa=(b[0]-a[0])*toR,dLo=(b[1]-a[1])*toR;var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*toR)*Math.cos(b[0]*toR)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+function hasXY(i){return i&&typeof i.lat==='number'&&typeof i.lng==='number'&&isFinite(i.lat)&&isFinite(i.lng);}
+
+var CATS={
+  '항공':{e:'✈️',c:'#3f7cb0'},'숙소':{e:'🏨',c:'#7a5cb0'},'식당':{e:'🍜',c:'#d9724a'},'카페':{e:'☕',c:'#a0714f'},
+  '명소':{e:'📸',c:'#2f9a7a'},'이동':{e:'🚉',c:'#5b6b7a'},'쇼핑':{e:'🛍️',c:'#d4567e'},'기타':{e:'📌',c:'#e0a94e'}
+};
+var CAT_NAMES=Object.keys(CATS);
+var MOVES=['도보','지하철','버스','트램','기차','택시','항공','자전거'];
+function cat(c){return CATS[c]||CATS['기타'];}
+
+/* ---------- Toast ---------- */
+var toastT;
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');},2200);}
+
+/* ---------- Data ---------- */
+function sample(){
+  var tid=uid();
+  function it(day,time,c,name,place,lat,lng,move,memo,alarm){return {id:uid(),day:day,time:time,cat:c,name:name,place:place,mapUrl:'',memo:memo||'',move:move||'',alarm:alarm||'',lat:lat,lng:lng,userDocs:[]};}
+  return {id:tid,title:'도쿄 겨울 여행',start:'2027-01-10',end:'2027-01-12',note:'2인',cities:['도쿄'],
+    flights:[
+      {id:uid(),date:'2027-01-10',no:'KE703',from:{code:'ICN',city:'인천',time:'08:00'},to:{code:'NRT',city:'도쿄 나리타',time:'10:20'}},
+      {id:uid(),date:'2027-01-12',no:'KE2104',from:{code:'HND',city:'도쿄 하네다',time:'17:30'},to:{code:'GMP',city:'서울 김포',time:'19:45'}}
+    ],
+    items:[
+      it('2027-01-10','12:30','숙소','호텔 체크인 · 짐 맡기기','Shinjuku Station, Tokyo',35.6896,139.7006,'기차','나리타 익스프레스로 신주쿠까지 약 80분'),
+      it('2027-01-10','14:30','명소','메이지 신궁','Meiji Jingu, Tokyo',35.6764,139.6993,'도보','하라주쿠역에서 도보 5분'),
+      it('2027-01-10','18:30','식당','오모이데 요코초 야키토리','Omoide Yokocho, Shinjuku',35.6932,139.6993,'도보','현금 준비','18:00'),
+      it('2027-01-11','09:30','명소','센소지','Senso-ji, Asakusa',35.7148,139.7967,'지하철','아침 일찍 가면 한산함'),
+      it('2027-01-11','12:30','카페','스카이트리 전망 카페','Tokyo Skytree',35.7101,139.8107,'도보',''),
+      it('2027-01-11','19:00','식당','시부야 회전초밥','Shibuya Station, Tokyo',35.6580,139.7016,'지하철','예약 19:00, 2명'),
+      it('2027-01-12','10:30','쇼핑','긴자 쇼핑','Ginza, Tokyo',35.6717,139.7650,'지하철','면세 여권 지참'),
+      it('2027-01-12','15:00','항공','하네다 공항 이동·체크인','Haneda Airport Terminal 3',35.5443,139.7686,'기차','','14:00')
+    ]};
+}
+function normTrip(t){
+  t=t&&typeof t==='object'?t:{};
+  var out={id:t.id||uid(),title:String(t.title||'새 여행'),start:validYmd(t.start)?t.start:ymd(new Date()),end:validYmd(t.end)?t.end:'',note:String(t.note||''),
+    cities:Array.isArray(t.cities)?t.cities.map(String).filter(Boolean):[],flights:Array.isArray(t.flights)?t.flights:[],items:Array.isArray(t.items)?t.items:[]};
+  if(!out.end||out.end<out.start)out.end=out.start;
+  out.items=out.items.filter(function(i){return i&&typeof i==='object';}).map(function(i){
+    var lat=i.lat==null||i.lat===''?null:Number(i.lat),lng=i.lng==null||i.lng===''?null:Number(i.lng);
+    return {id:i.id||uid(),day:validYmd(i.day)?i.day:out.start,time:String(i.time||''),cat:CATS[i.cat]?i.cat:'기타',name:String(i.name||''),place:String(i.place||''),mapUrl:String(i.mapUrl||''),memo:String(i.memo||''),move:String(i.move||''),alarm:String(i.alarm||''),lat:isFinite(lat)?lat:null,lng:isFinite(lng)?lng:null,userDocs:Array.isArray(i.userDocs)?i.userDocs.filter(function(d){return d&&d.data;}):[]};
+  });
+  out.flights=out.flights.filter(function(f){return f&&typeof f==='object';}).map(function(f){
+    return {id:f.id||uid(),date:String(f.date||''),no:String(f.no||''),from:Object.assign({code:'',city:'',time:''},f.from||{}),to:Object.assign({code:'',city:'',time:''},f.to||{})};
+  });
+  return out;
+}
+function load(){
+  var s=LS.get(KEY,null);
+  if(!s||!Array.isArray(s.trips)||!s.trips.length){var t=sample();s={trips:[t],activeId:t.id};}
+  s.trips=s.trips.map(normTrip);
+  if(!s.trips.some(function(t){return t.id===s.activeId;}))s.activeId=s.trips[0].id;
+  return s;
+}
+var state=load();
+function save(){var ok=LS.set(KEY,state);if(!ok)toast('저장 공간이 부족해 저장하지 못했어요. 큰 첨부파일을 지워 주세요');return ok;}
+save();
+function trip(){for(var i=0;i<state.trips.length;i++)if(state.trips[i].id===state.activeId)return state.trips[i];return state.trips[0];}
+function tripDays(t){var n=Math.max(0,Math.min(90,diffDays(t.start,t.end)));var a=[];for(var i=0;i<=n;i++)a.push(addDays(t.start,i));return a;}
+function cityFor(t,i,len){var c=t.cities.length;if(!c)return '';return t.cities[Math.min(c-1,Math.floor(i*c/len))];}
+function sortItems(a){return a.slice().sort(function(x,y){if(x.day!==y.day)return x.day<y.day?-1:1;var tx=x.time||'99:99',ty=y.time||'99:99';return tx<ty?-1:tx>ty?1:0;});}
+
+/* ---------- UI state ---------- */
+var page='plan', selDay=null, spyLock=0;
+function defaultDay(t){var days=tripDays(t),today=ymd(new Date());return days.indexOf(today)>=0?today:days[0];}
+selDay=defaultDay(trip());
+
+/* ---------- Render: appbar & hero ---------- */
+function renderTop(){
+  var t=trip();
+  $('#tripName').textContent=t.title||'여행';
+  var year=pd(t.start).getFullYear();
+  $('#heroLbl').textContent=t.cities.length?(t.cities.slice(0,2).join(' · ')+' · '+year):String(year);
+  $('#heroTitle').textContent=t.title;
+  var n=diffDays(t.start,t.end);
+  var sub=md(t.start)+' ('+dow(t.start)+')'+(n>0?' – '+md(t.end)+' ('+dow(t.end)+') · '+n+'박 '+(n+1)+'일':' · 당일치기');
+  if(t.note)sub+=' · '+t.note;
+  $('#heroSub').textContent=sub;
+  var today=ymd(new Date()),dd=$('#dday');dd.className='dday';
+  if(today<t.start){dd.textContent='D-'+diffDays(today,t.start);}
+  else if(today===t.start){dd.textContent='D-DAY';dd.classList.add('on');}
+  else if(today<=t.end){dd.textContent='여행 '+(diffDays(t.start,today)+1)+'일차';dd.classList.add('on');}
+  else{dd.textContent='여행 종료';dd.classList.add('end');}
+  var bg=LS.get(BGKEY+t.id,null),h=$('#hero');
+  if(bg){h.style.backgroundImage='url("'+bg+'")';h.classList.add('photo');}else{h.style.backgroundImage='';h.classList.remove('photo');}
+  document.title='J플래너 · '+t.title;
+}
+
+/* ---------- Day tabs ---------- */
+function renderDayTabs(){
+  var t=trip(),days=tripDays(t),today=ymd(new Date());
+  if(days.indexOf(selDay)<0)selDay=days[0];
+  $('#dayTabs').innerHTML=days.map(function(d,i){
+    var wd=pd(d).getDay();
+    return '<button class="chip'+(d===selDay?' on':'')+(wd===0?' sun':wd===6?' sat':'')+(d===today?' today':'')+'" data-day="'+d+'">'+
+      '<span class="w">'+(i+1)+'일차 · '+DOW[wd]+'</span><span class="d">'+mdShort(d)+'</span>'+(cityFor(t,i,days.length)?'<span class="c">'+esc(cityFor(t,i,days.length))+'</span>':'')+'</button>';
+  }).join('');
+  centerChip(false);
+}
+function setSel(d,smooth){
+  selDay=d;
+  $$('#dayTabs .chip').forEach(function(c){c.classList.toggle('on',c.dataset.day===d);});
+  centerChip(smooth);
+}
+function centerChip(smooth){
+  var box=$('#dayTabs'),c=box.querySelector('.chip.on');if(!c)return;
+  var left=c.offsetLeft-box.clientWidth/2+c.offsetWidth/2;
+  try{box.scrollTo({left:left,behavior:smooth?'smooth':'auto'});}catch(e){box.scrollLeft=left;}
+}
+$('#dayTabs').addEventListener('click',function(e){
+  var c=e.target.closest('.chip');if(!c)return;
+  var d=c.dataset.day;setSel(d,true);
+  if(page==='plan'){
+    var sec=document.getElementById('day-'+d);
+    if(sec){spyLock=Date.now()+900;var tgt=sec.querySelector('.item')?sec:sec;tgt.scrollIntoView({behavior:'smooth',block:'start'});}
+  }else{ovIdx=0;renderOverview();}
+});
+
+/* ---------- Plan page ---------- */
+function flightHTML(f){
+  return '<button class="card flight" data-flight="'+f.id+'"><div class="top"><span>'+(f.date?esc(md(f.date)+' ('+dow(f.date)+')'):'날짜 미정')+'</span><b>'+esc(f.no||'')+'</b></div>'+
+    '<div class="frow"><div class="fend"><div class="code">'+esc(f.from.code||'---')+'</div><div class="city">'+esc(f.from.city)+'</div><div class="tm">'+esc(f.from.time)+'</div></div>'+
+    '<div class="fmid"><div class="ln"><span>✈️</span></div></div>'+
+    '<div class="fend r"><div class="code">'+esc(f.to.code||'---')+'</div><div class="city">'+esc(f.to.city)+'</div><div class="tm">'+esc(f.to.time)+'</div></div></div></button>';
+}
+function allDocs(t){
+  var out=[];sortItems(t.items).forEach(function(it){(it.userDocs||[]).forEach(function(d,k){out.push({it:it,doc:d,k:k});});});return out;
+}
+function isPdf(d){return /^data:application\/pdf/.test(d.data||'')||/\.pdf$/i.test(d.name||'');}
+function cardHTML(it){
+  var c=cat(it.cat),nd=(it.userDocs||[]).length;
+  return '<article class="card item" id="it-'+it.id+'" data-id="'+it.id+'">'+
+    '<div class="ic" style="background:'+c.c+'22">'+c.e+'</div><div class="ib">'+
+    '<div class="r1">'+(it.time?'<span class="tm">'+esc(it.time)+'</span>':'')+'<span class="nm">'+esc(it.name||'(이름 없음)')+'</span>'+(it.alarm?'<span class="badge al">⏰ '+esc(it.alarm)+'</span>':'')+'</div>'+
+    '<div class="r2"><span class="ct" style="color:'+c.c+'">'+esc(it.cat)+'</span>'+(it.move?'<span class="badge mv">'+esc(it.move)+'</span>':'')+(nd?'<span class="badge">📎 '+nd+'</span>':'')+'</div>'+
+    (it.place?'<div class="plc">📍 '+esc(it.place)+'</div>':'')+
+    (it.memo?'<p class="memo">'+esc(it.memo)+'</p>':'')+
+    '<div class="acts"><button class="pri" data-act="dir">길찾기</button><button data-act="map">지도보기</button><button data-act="ics">캘린더</button><button data-act="docs">첨부파일'+(nd?' '+nd:'')+'</button><button data-act="edit">편집</button><button class="del" data-act="del">삭제</button></div>'+
+    '</div></article>';
+}
+function renderPlan(){
+  var t=trip();
+  $('#flights').innerHTML=t.flights.length?t.flights.map(flightHTML).join(''):'<button class="add-flight" id="addFlightEmpty">+ 항공편 추가</button>';
+  var docs=allDocs(t);
+  $('#docCount').textContent=docs.length?docs.length+'개':'';
+  $('#docs').innerHTML=docs.length?docs.map(function(x,i){
+    return '<button class="doc" data-doc="'+x.it.id+'|'+x.k+'"><span class="ty '+(isPdf(x.doc)?'pdf">PDF':'img">IMG')+'</span><span class="tx"><div class="nm">'+esc(x.doc.name||'파일')+'</div><div class="mt">'+esc(md(x.it.day))+' · '+esc(x.it.name)+'</div></span><span style="color:var(--sub)">›</span></button>';
+  }).join(''):'<div class="docs-empty">일정에 첨부한 예약 확인서·티켓(PDF, 사진)이 여기에 모여요.</div>';
+  var days=tripDays(t),items=sortItems(t.items),h='';
+  days.forEach(function(d,i){
+    var its=items.filter(function(x){return x.day===d;}),city=cityFor(t,i,days.length);
+    h+='<section class="day" id="day-'+d+'" data-day="'+d+'"><div class="dayhead"><span class="dn">DAY '+(i+1)+'</span><span>'+md(d)+' ('+dow(d)+')</span>'+(city?'<span class="dc">'+esc(city)+'</span>':'')+'</div>'+
+      (its.length?its.map(cardHTML).join(''):'<div class="empty">아직 일정이 없어요<button data-add="'+d+'">+ 이 날 일정 추가</button></div>')+'</section>';
+  });
+  var out=items.filter(function(x){return days.indexOf(x.day)<0;});
+  if(out.length)h+='<section class="day" id="day-out"><div class="dayhead"><span class="dn" style="background:#7d8b99">기간 밖</span><span>여행 기간을 벗어난 일정</span></div>'+out.map(cardHTML).join('')+'</section>';
+  $('#list').innerHTML=h;
+}
+$('#pagePlan').addEventListener('click',function(e){
+  var b;
+  if((b=e.target.closest('[data-act]'))){
+    var id=b.closest('.item').dataset.id,it=findItem(id);if(!it)return;
+    var act=b.dataset.act;
+    if(act==='dir')openUrl(dirUrl(it));
+    else if(act==='map')openUrl(mapUrl(it));
+    else if(act==='ics'){download(fileSafe(it.name||'일정')+'.ics','text/calendar;charset=utf-8',icsWrap([vevent(it,trip())],it.name));toast('캘린더 파일을 만들었어요');}
+    else if(act==='docs')docsSheet(it);
+    else if(act==='edit')itemSheet(it);
+    else if(act==='del')arm(b,'한 번 더',function(){delItem(id);});
+    return;
+  }
+  if((b=e.target.closest('[data-add]'))){itemSheet(null,b.dataset.add);return;}
+  if((b=e.target.closest('[data-flight]'))){flightSheet(trip().flights.filter(function(f){return f.id===b.dataset.flight;})[0]);return;}
+  if(e.target.closest('#addFlightEmpty')||e.target.closest('#addFlightTop')){flightSheet(null);return;}
+  if((b=e.target.closest('[data-doc]'))){var p=b.dataset.doc.split('|'),x=findItem(p[0]);if(x&&x.userDocs[+p[1]])openDoc(x.userDocs[+p[1]]);}
+});
+function findItem(id){var t=trip();for(var i=0;i<t.items.length;i++)if(t.items[i].id===id)return t.items[i];return null;}
+function delItem(id){var t=trip();t.items=t.items.filter(function(x){return x.id!==id;});save();renderPlan();if(page==='ov')renderOverview();toast('일정을 삭제했어요');}
+function q(it){return it.place||it.name||'';}
+function dirUrl(it){return it.mapUrl||('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(hasXY(it)&&!it.place?it.lat+','+it.lng:q(it)));}
+function mapUrl(it){return it.mapUrl||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(hasXY(it)&&!it.place?it.lat+','+it.lng:q(it)));}
+function openUrl(u){var a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();}
+function arm(btn,label,fn){
+  if(btn.dataset.armed){fn();return;}
+  var o=btn.textContent;btn.dataset.armed='1';btn.textContent=label;btn.classList.add('armed');
+  setTimeout(function(){if(btn.isConnected&&btn.dataset.armed){delete btn.dataset.armed;btn.textContent=o;btn.classList.remove('armed');}},3000);
+}
+
+/* scroll spy */
+window.addEventListener('scroll',function(){
+  $('#dayTabs').classList.toggle('stuck',$('#dayTabs').getBoundingClientRect().top<=$('.appbar').offsetHeight+1);
+  if(page!=='plan'||Date.now()<spyLock)return;
+  var lim=$('.appbar').offsetHeight+$('#dayTabs').offsetHeight+20,cur=null;
+  $$('#list .day[data-day]').forEach(function(s){if(s.getBoundingClientRect().top<=lim)cur=s.dataset.day;});
+  if(!cur){var f=$('#list .day[data-day]');cur=f?f.dataset.day:null;}
+  if(cur&&cur!==selDay)setSel(cur,true);
+},{passive:true});
+
+/* ---------- Files ---------- */
+function dataURLtoBlob(d){
+  var i=d.indexOf(','),head=d.slice(0,i),body=d.slice(i+1),mime=(head.match(/data:([^;,]+)/)||[])[1]||'application/octet-stream';
+  if(/;base64/.test(head)){var bin=atob(body),u=new Uint8Array(bin.length);for(var k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type:mime});}
+  return new Blob([decodeURIComponent(body)],{type:mime});
+}
+function openDoc(doc){
+  try{
+    var url=URL.createObjectURL(dataURLtoBlob(doc.data));
+    var w=window.open(url,'_blank');
+    if(!w)openUrl(url);
+    setTimeout(function(){URL.revokeObjectURL(url);},120000);
+  }catch(e){toast('파일을 열 수 없어요');}
+}
+function readAsDataURL(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){rej(r.error);};r.readAsDataURL(f);});}
+function resizeImage(src,max,qual){return new Promise(function(res){
+  var img=new Image();
+  img.onload=function(){var w=img.naturalWidth,h=img.naturalHeight,s=Math.min(1,max/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);try{res(c.toDataURL('image/jpeg',qual));}catch(e){res(src);}};
+  img.onerror=function(){res(src);};img.src=src;});}
+function fileToDoc(f){
+  return readAsDataURL(f).then(function(d){
+    if(/^image\//.test(f.type)||/^data:image\//.test(d))return resizeImage(d,1600,0.8).then(function(r){return {name:f.name.replace(/\.(heic|png|webp)$/i,'.jpg'),data:r};});
+    return {name:f.name,data:d};
+  });
+}
+function download(name,mime,content){
+  try{var blob=content instanceof Blob?content:new Blob([content],{type:mime});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},5000);}catch(e){toast('파일을 만들지 못했어요');}
+}
+function fileSafe(s){return String(s).replace(/[\\/:*?"<>|]/g,'').trim().slice(0,40)||'jplanner';}
+
+/* ---------- ICS ---------- */
+function icsEsc(s){return String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');}
+function fold(line){var out='',cur='',len=0;for(var ch of line){var b=unescape(encodeURIComponent(ch)).length;if(len+b>73){out+=cur+'\r\n ';cur='';len=0;}cur+=ch;len+=b;}return out+cur;}
+function icsDT(day,min){var d=pd(day);d.setMinutes(min);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';}
+function vevent(it,t){
+  var st=toMin(it.time);if(st==null)st=9*60;
+  var trig='-PT30M',am=toMin(it.alarm);
+  if(am!=null){var diff=st-am;if(diff<0)diff=0;trig=diff===0?'PT0M':'-PT'+diff+'M';}
+  var now=new Date(),stamp=now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+'T'+pad(now.getUTCHours())+pad(now.getUTCMinutes())+pad(now.getUTCSeconds())+'Z';
+  var desc=[it.cat+(it.move?' · '+it.move:''),it.memo,it.mapUrl||mapUrl(it)].filter(Boolean).join('\n');
+  var L=['BEGIN:VEVENT','UID:'+it.id+'@jplanner','DTSTAMP:'+stamp,'DTSTART:'+icsDT(it.day,st),'DTEND:'+icsDT(it.day,st+60),
+    'SUMMARY:'+icsEsc(cat(it.cat).e+' '+it.name),'LOCATION:'+icsEsc(it.place||''),'DESCRIPTION:'+icsEsc(desc)];
+  if(hasXY(it))L.push('GEO:'+it.lat+';'+it.lng);
+  L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(it.name),'TRIGGER:'+trig,'END:VALARM','END:VEVENT');
+  return L;
+}
+function icsWrap(events,name){
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JPlanner//KO','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsEsc(name||'J플래너')];
+  events.forEach(function(e){L=L.concat(e);});L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n')+'\r\n';
+}
+
+/* ---------- Sheet ---------- */
+var sheetClose=null;
+function openSheet(title,html,onMount,onClose){
+  $('#sheetTitle').textContent=title;$('#sheetBody').innerHTML=html;$('#sheetBody').scrollTop=0;
+  $('#backdrop').classList.add('open');$('#sheet').classList.add('open');
+  sheetClose=onClose||null;if(onMount)onMount($('#sheetBody'));
+}
+function closeSheet(){$('#backdrop').classList.remove('open');$('#sheet').classList.remove('open');var f=sheetClose;sheetClose=null;if(f)f();if(document.activeElement)document.activeElement.blur();}
+$('#backdrop').addEventListener('click',closeSheet);$('#sheetX').addEventListener('click',closeSheet);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();});
+
+/* ---------- Item sheet ---------- */
+function itemSheet(it,day){
+  var t=trip(),isNew=!it,days=tripDays(t);
+  var f=it?JSON.parse(JSON.stringify(it)):{id:uid(),day:day||selDay||days[0],time:'',cat:'명소',name:'',place:'',mapUrl:'',memo:'',move:'',alarm:'',lat:null,lng:null,userDocs:[]};
+  if(isNew){var same=sortItems(t.items).filter(function(x){return x.day===f.day&&x.time;});var last=same.length?toMin(same[same.length-1].time):null;f.time=last!=null?pad(Math.min(23,Math.floor(last/60)+2))+':00':'09:00';}
+  var origPlace=f.place,origName=f.name;
+  var html=
+    '<div class="fld"><span class="lb">카테고리</span><div class="chips" id="fCat">'+CAT_NAMES.map(function(c){return '<button type="button" data-v="'+c+'" class="'+(f.cat===c?'on':'')+'">'+CATS[c].e+' '+c+'</button>';}).join('')+'</div></div>'+
+    '<div class="row2c"><div class="fld"><label for="fTime">시간</label><input class="inp" type="time" id="fTime" value="'+esc(f.time)+'"></div>'+
+    '<div class="fld"><label for="fDay">날짜</label><input class="inp" type="date" id="fDay" min="'+t.start+'" max="'+t.end+'" value="'+esc(f.day)+'"></div></div>'+
+    '<div class="fld"><label for="fName">이름</label><input class="inp" id="fName" placeholder="예: 센소지" value="'+esc(f.name)+'"></div>'+
+    '<div class="fld"><label for="fPlace">지도 검색어 / 주소</label><input class="inp" id="fPlace" placeholder="예: Senso-ji, Asakusa" value="'+esc(f.place)+'"><div class="hint" id="fXY"></div></div>'+
+    '<div class="fld"><label for="fUrl">구글맵 링크 (선택)</label><input class="inp" id="fUrl" inputmode="url" placeholder="https://maps.app.goo.gl/..." value="'+esc(f.mapUrl)+'"></div>'+
+    '<div class="fld"><span class="lb">이동 방법 (이 장소까지)</span><div class="chips" id="fMove">'+MOVES.map(function(m){return '<button type="button" data-v="'+m+'" class="'+(f.move===m?'on':'')+'">'+m+'</button>';}).join('')+'</div></div>'+
+    '<div class="fld"><span class="lb">첨부파일 (PDF·사진)</span><label class="filebtn">+ 파일 선택<input type="file" id="fFiles" multiple accept="application/pdf,image/*"></label><div class="filelist" id="fList"></div></div>'+
+    '<div class="fld"><label for="fAlarm">알람 시간</label><input class="inp" type="time" id="fAlarm" value="'+esc(f.alarm)+'"><div class="hint">알람은 J플래너가 열려 있을 때만 울려요. 확실하게 받으려면 카드의 [캘린더]로 휴대폰 캘린더에 추가하세요.</div></div>'+
+    '<div class="fld"><label for="fMemo">메모</label><textarea class="inp" id="fMemo" placeholder="예약 번호, 팁 등">'+esc(f.memo)+'</textarea></div>'+
+    '<div class="btnrow"><button class="btn pri" id="fSave">저장</button>'+(isNew?'':'<button class="btn dng" id="fDel">삭제</button>')+'<button class="btn" id="fCancel">취소</button></div>';
+  openSheet(isNew?'일정 추가':'일정 편집',html,function(b){
+    function xy(){$('#fXY',b).textContent=hasXY(f)?'좌표: '+f.lat.toFixed(4)+', '+f.lng.toFixed(4)+(($('#fPlace',b).value!==origPlace)?' (검색어 변경 시 저장할 때 다시 찾아요)':''):'좌표 없음 · 저장하면 검색어로 위치를 자동으로 찾아요';}
+    xy();$('#fPlace',b).addEventListener('input',xy);
+    $('#fCat',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;f.cat=x.dataset.v;$$('#fCat button',b).forEach(function(y){y.classList.toggle('on',y===x);});});
+    $('#fMove',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;f.move=f.move===x.dataset.v?'':x.dataset.v;$$('#fMove button',b).forEach(function(y){y.classList.toggle('on',y.dataset.v===f.move);});});
+    function list(){$('#fList',b).innerHTML=f.userDocs.map(function(d,i){return '<div class="fi"><span>'+(isPdf(d)?'📄 ':'🖼️ ')+esc(d.name)+'</span><button data-o="'+i+'">열기</button><button class="rm" data-r="'+i+'">삭제</button></div>';}).join('');}
+    list();
+    $('#fList',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;if(x.dataset.o!=null)openDoc(f.userDocs[+x.dataset.o]);if(x.dataset.r!=null){f.userDocs.splice(+x.dataset.r,1);list();}});
+    $('#fFiles',b).addEventListener('change',function(e){
+      var files=Array.prototype.slice.call(e.target.files||[]);e.target.value='';
+      files.reduce(function(p,file){return p.then(function(){
+        if(file.size>8*1024*1024){toast(file.name+': 8MB 이하 파일만 첨부할 수 있어요');return;}
+        return fileToDoc(file).then(function(d){if(d.data.length>3.5*1024*1024){toast(d.name+': 파일이 너무 커요');return;}f.userDocs.push(d);list();});
+      });},Promise.resolve()).catch(function(){toast('파일을 읽지 못했어요');});
+    });
+    $('#fCancel',b).addEventListener('click',closeSheet);
+    if(!isNew)$('#fDel',b).addEventListener('click',function(){arm(this,'한 번 더 누르면 삭제',function(){closeSheet();delItem(f.id);});});
+    $('#fSave',b).addEventListener('click',function(){
+      f.time=$('#fTime',b).value;f.day=$('#fDay',b).value;f.name=$('#fName',b).value.trim();f.place=$('#fPlace',b).value.trim();
+      f.mapUrl=$('#fUrl',b).value.trim();f.alarm=$('#fAlarm',b).value;f.memo=$('#fMemo',b).value;
+      if(!f.name){toast('이름을 입력해 주세요');$('#fName',b).focus();return;}
+      if(!validYmd(f.day)){toast('날짜를 선택해 주세요');return;}
+      if(f.day<t.start||f.day>t.end){toast('여행 기간 안의 날짜를 선택해 주세요');return;}
+      if(f.mapUrl&&!/^https?:\/\//i.test(f.mapUrl))f.mapUrl='https://'+f.mapUrl;
+      if(f.place!==origPlace||(!f.place&&f.name!==origName)){f.lat=null;f.lng=null;}
+      var cur=trip(),idx=-1;cur.items.forEach(function(x,i){if(x.id===f.id)idx=i;});
+      var snapshot=JSON.stringify(cur.items);
+      if(idx>=0)cur.items[idx]=f;else cur.items.push(f);
+      if(!save()){cur.items=JSON.parse(snapshot);return;}
+      closeSheet();setSel(f.day,false);renderPlan();if(page==='ov')renderOverview();
+      toast(isNew?'일정을 추가했어요':'저장했어요');
+      if(!hasXY(f)&&(f.place||f.name))geocode(cur.id,f.id);
+    });
+  });
+}
+
+/* ---------- Geocode ---------- */
+var geoQ=Promise.resolve();
+function geocode(tripId,itemId){
+  geoQ=geoQ.then(function(){
+    var t=state.trips.filter(function(x){return x.id===tripId;})[0];if(!t)return;
+    var it=t.items.filter(function(x){return x.id===itemId;})[0];if(!it||hasXY(it))return;
+    var query=it.place||it.name;
+    var ctl=window.AbortController?new AbortController():null;var to=setTimeout(function(){if(ctl)ctl.abort();},9000);
+    return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ko&q='+encodeURIComponent(query),{signal:ctl?ctl.signal:undefined,headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+      .then(function(j){
+        clearTimeout(to);
+        if(!j||!j.length){toast('"'+query+'" 위치를 찾지 못했어요. 지도 검색어를 영문 주소로 바꿔 보세요');return;}
+        it.lat=+j[0].lat;it.lng=+j[0].lon;save();
+        if(t.id===state.activeId&&page==='ov')renderOverview();
+        toast('지도 위치를 찾았어요');
+      }).catch(function(){clearTimeout(to);toast('위치 검색에 실패했어요 (네트워크 확인)');})
+      .then(function(){return new Promise(function(r){setTimeout(r,1100);});});
+  });
+}
+
+/* ---------- Docs sheet ---------- */
+function docsSheet(it){
+  function body(){
+    return (it.userDocs.length?'<div class="filelist">'+it.userDocs.map(function(d,i){return '<div class="fi"><span>'+(isPdf(d)?'📄 ':'🖼️ ')+esc(d.name)+'</span><button data-o="'+i+'">열기</button><button class="rm" data-r="'+i+'">삭제</button></div>';}).join('')+'</div>':'<div class="docs-empty" style="padding:4px 0 10px">첨부된 파일이 없어요.</div>')+
+      '<div style="margin-top:12px"><label class="filebtn">+ 파일 추가<input type="file" id="dFiles" multiple accept="application/pdf,image/*"></label></div><div class="hint">예약 확인서, e-티켓, 바우처 등을 올려두면 예약 서류함에 모여요.</div>';
+  }
+  function mount(b){
+    b.innerHTML=body();
+    b.querySelector('.filelist')&&b.querySelector('.filelist').addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;
+      if(x.dataset.o!=null)openDoc(it.userDocs[+x.dataset.o]);
+      if(x.dataset.r!=null){var removed=it.userDocs.splice(+x.dataset.r,1);if(!save()){it.userDocs.splice(+x.dataset.r,0,removed[0]);}renderPlan();mount(b);toast('파일을 삭제했어요');}});
+    $('#dFiles',b).addEventListener('change',function(e){
+      var files=Array.prototype.slice.call(e.target.files||[]);e.target.value='';
+      files.reduce(function(p,file){return p.then(function(){
+        if(file.size>8*1024*1024){toast(file.name+': 8MB 이하 파일만 첨부할 수 있어요');return;}
+        return fileToDoc(file).then(function(d){it.userDocs.push(d);if(!save()){it.userDocs.pop();}else toast('첨부했어요');});
+      });},Promise.resolve()).then(function(){renderPlan();mount(b);});
+    });
+  }
+  openSheet('첨부파일 · '+(it.name||''),'',mount);
+}
+
+/* ---------- Flight sheet ---------- */
+function flightSheet(fl){
+  var t=trip(),isNew=!fl;
+  var f=fl?JSON.parse(JSON.stringify(fl)):{id:uid(),date:t.start,no:'',from:{code:'',city:'',time:''},to:{code:'',city:'',time:''}};
+  var html='<div class="row2c"><div class="fld"><label>날짜</label><input class="inp" type="date" id="flDate" value="'+esc(f.date)+'"></div><div class="fld"><label>편명</label><input class="inp" id="flNo" placeholder="KE703" value="'+esc(f.no)+'"></div></div>'+
+    '<div class="lb" style="font-weight:800;margin:4px 0 8px">출발</div><div class="row2c"><div class="fld"><label>공항코드</label><input class="inp" id="flFc" maxlength="4" placeholder="ICN" value="'+esc(f.from.code)+'"></div><div class="fld"><label>시간</label><input class="inp" type="time" id="flFt" value="'+esc(f.from.time)+'"></div></div>'+
+    '<div class="fld"><label>도시</label><input class="inp" id="flFy" placeholder="인천" value="'+esc(f.from.city)+'"></div>'+
+    '<div class="lb" style="font-weight:800;margin:4px 0 8px">도착</div><div class="row2c"><div class="fld"><label>공항코드</label><input class="inp" id="flTc" maxlength="4" placeholder="NRT" value="'+esc(f.to.code)+'"></div><div class="fld"><label>시간</label><input class="inp" type="time" id="flTt" value="'+esc(f.to.time)+'"></div></div>'+
+    '<div class="fld"><label>도시</label><input class="inp" id="flTy" placeholder="도쿄 나리타" value="'+esc(f.to.city)+'"></div>'+
+    '<div class="btnrow"><button class="btn pri" id="flSave">저장</button>'+(isNew?'':'<button class="btn dng" id="flDel">삭제</button>')+'<button class="btn" id="flCancel">취소</button></div>';
+  openSheet(isNew?'항공편 추가':'항공편 편집',html,function(b){
+    $('#flCancel',b).addEventListener('click',closeSheet);
+    if(!isNew)$('#flDel',b).addEventListener('click',function(){arm(this,'한 번 더 누르면 삭제',function(){t.flights=t.flights.filter(function(x){return x.id!==f.id;});save();closeSheet();renderPlan();toast('항공편을 삭제했어요');});});
+    $('#flSave',b).addEventListener('click',function(){
+      f.date=$('#flDate',b).value;f.no=$('#flNo',b).value.trim().toUpperCase();
+      f.from={code:$('#flFc',b).value.trim().toUpperCase(),city:$('#flFy',b).value.trim(),time:$('#flFt',b).value};
+      f.to={code:$('#flTc',b).value.trim().toUpperCase(),city:$('#flTy',b).value.trim(),time:$('#flTt',b).value};
+      if(!f.from.code&&!f.to.code){toast('공항코드를 입력해 주세요');return;}
+      var i=-1;t.flights.forEach(function(x,k){if(x.id===f.id)i=k;});if(i>=0)t.flights[i]=f;else t.flights.push(f);
+      t.flights.sort(function(a,b){return (a.date+a.from.time)<(b.date+b.from.time)?-1:1;});
+      save();closeSheet();renderPlan();toast('항공편을 저장했어요');
+    });
+  });
+}
+
+/* ---------- Trip sheets ---------- */
+function tripSheet(tr){
+  var isNew=!tr,today=ymd(new Date());
+  var f=tr?{title:tr.title,start:tr.start,end:tr.end,note:tr.note,cities:tr.cities.join(', ')}:{title:'',start:addDays(today,30),end:addDays(today,32),note:'',cities:''};
+  var html='<div class="fld"><label>여행 제목</label><input class="inp" id="tTitle" placeholder="예: 오사카 먹방 여행" value="'+esc(f.title)+'"></div>'+
+    '<div class="row2c"><div class="fld"><label>시작일</label><input class="inp" type="date" id="tStart" value="'+f.start+'"></div><div class="fld"><label>종료일</label><input class="inp" type="date" id="tEnd" value="'+f.end+'"></div></div>'+
+    '<div class="fld"><label>부제</label><input class="inp" id="tNote" placeholder="예: 2인, 가족여행" value="'+esc(f.note)+'"></div>'+
+    '<div class="fld"><label>도시 (쉼표로 구분, 방문 순서대로)</label><input class="inp" id="tCities" placeholder="예: 도쿄, 하코네" value="'+esc(f.cities)+'"><div class="hint">여행 기간을 도시 수만큼 나눠 날짜 탭에 표시해요.</div></div>'+
+    '<div class="btnrow"><button class="btn pri" id="tSave">저장</button>'+(!isNew&&state.trips.length>1?'<button class="btn dng" id="tDel">삭제</button>':'')+'<button class="btn" id="tCancel">취소</button></div>';
+  openSheet(isNew?'새 여행 만들기':'여행 편집',html,function(b){
+    $('#tStart',b).addEventListener('change',function(){if($('#tEnd',b).value<this.value)$('#tEnd',b).value=this.value;});
+    $('#tCancel',b).addEventListener('click',closeSheet);
+    var del=$('#tDel',b);if(del)del.addEventListener('click',function(){arm(this,'한 번 더 누르면 삭제',function(){removeTrip(tr.id);closeSheet();});});
+    $('#tSave',b).addEventListener('click',function(){
+      var title=$('#tTitle',b).value.trim(),s=$('#tStart',b).value,e=$('#tEnd',b).value;
+      if(!title){toast('여행 제목을 입력해 주세요');return;}
+      if(!validYmd(s)||!validYmd(e)){toast('날짜를 선택해 주세요');return;}
+      if(e<s){toast('종료일이 시작일보다 빨라요');return;}
+      if(diffDays(s,e)>90){toast('여행 기간은 90일 이내로 설정해 주세요');return;}
+      var cities=$('#tCities',b).value.split(/[,，、]/).map(function(x){return x.trim();}).filter(Boolean);
+      if(isNew){var n=normTrip({id:uid(),title:title,start:s,end:e,note:$('#tNote',b).value.trim(),cities:cities,flights:[],items:[]});state.trips.push(n);state.activeId=n.id;}
+      else{tr.title=title;tr.start=s;tr.end=e;tr.note=$('#tNote',b).value.trim();tr.cities=cities;}
+      save();closeSheet();switchTrip(state.activeId,true);toast(isNew?'새 여행을 만들었어요':'여행을 저장했어요');
+    });
+  });
+}
+function removeTrip(id){
+  if(state.trips.length<=1)return;
+  state.trips=state.trips.filter(function(t){return t.id!==id;});LS.del(BGKEY+id);
+  if(state.activeId===id)state.activeId=state.trips[0].id;
+  save();switchTrip(state.activeId,true);toast('여행을 삭제했어요');
+}
+function tripListSheet(){
+  function body(){
+    return state.trips.map(function(t){
+      var n=diffDays(t.start,t.end),on=t.id===state.activeId;
+      return '<div class="triprow'+(on?' on':'')+'"><button class="pick" data-pick="'+t.id+'"><span class="ck">'+(on?'✓':'')+'</span><span style="min-width:0"><div class="tt">'+esc(t.title)+'</div><div class="tm">'+mdShort(t.start)+' – '+mdShort(t.end)+' · '+(n>0?n+'박 '+(n+1)+'일':'당일')+' · 일정 '+t.items.length+'개</div></span></button>'+
+        '<button class="sm" data-edit="'+t.id+'">편집</button>'+(state.trips.length>1?'<button class="sm del" data-del="'+t.id+'">삭제</button>':'')+'</div>';
+    }).join('')+'<button class="btn pri" style="width:100%;margin-top:14px" id="tlNew">+ 새 여행 만들기</button>';
+  }
+  openSheet('내 여행 목록','<div id="tl">'+body()+'</div>',function(b){
+    var w=$('#tl',b);
+    w.addEventListener('click',function(e){
+      var x;
+      if((x=e.target.closest('[data-pick]'))){closeSheet();switchTrip(x.dataset.pick);return;}
+      if((x=e.target.closest('[data-edit]'))){var t=state.trips.filter(function(y){return y.id===x.dataset.edit;})[0];tripSheet(t);return;}
+      if((x=e.target.closest('[data-del]'))){arm(x,'한 번 더',function(){removeTrip(x.dataset.del);w.innerHTML=body();});return;}
+      if(e.target.closest('#tlNew')){tripSheet(null);}
+    });
+  });
+}
+function switchTrip(id,keepPage){
+  state.activeId=id;save();
+  var t=trip();selDay=defaultDay(t);ovIdx=0;
+  renderAll();window.scrollTo(0,0);
+  if(!keepPage)toast('"'+t.title+'"(으)로 전환했어요');
+}
+
+/* ---------- Settings & help ---------- */
+function settingsSheet(){
+  var t=trip(),perm=('Notification' in window)?Notification.permission:'unsupported';
+  var permTxt={granted:'허용됨',denied:'차단됨 (브라우저 설정에서 변경)',default:'요청 전',unsupported:'이 브라우저는 지원 안 함'}[perm];
+  var html='<div class="setgrp"><h4>여행</h4><div class="setrow" style="display:block"><label class="lb" for="sTitle" style="font-size:12px;color:var(--sub);display:block;margin-bottom:6px">여행 제목</label><div style="display:flex;gap:8px"><input class="inp" id="sTitle" value="'+esc(t.title)+'"><button class="btn pri" style="flex:none;width:72px;height:44px" id="sTitleSave">변경</button></div></div>'+
+    '<button class="setrow" id="sBg"><span>배경 사진 변경</span><span class="go">선택</span></button>'+
+    (LS.get(BGKEY+t.id,null)?'<button class="setrow" id="sBgDel"><span>기본 배경으로 되돌리기</span><span class="go">초기화</span></button>':'')+
+    '<button class="setrow" id="sEditTrip"><span>기간·도시 편집</span><span class="go">열기</span></button></div>'+
+    '<div class="setgrp"><h4>알림</h4><button class="setrow" id="sNoti"><span>브라우저 알림 권한<br><small>'+permTxt+'</small></span><span class="go">요청</span></button><div class="setrow"><small>알람은 J플래너가 열려 있을 때만 동작해요 (15초마다 확인). 휴대폰 잠금 상태에서도 받으려면 캘린더(.ics)로 내보내세요.</small></div></div>'+
+    '<div class="setgrp"><h4>데이터</h4><button class="setrow" id="sIcs"><span>전체 일정 캘린더(.ics) 내보내기</span><span class="go">내보내기</span></button>'+
+    '<button class="setrow" id="sExport"><span>JSON 백업 내보내기<br><small>모든 여행 + 배경 사진</small></span><span class="go">내보내기</span></button>'+
+    '<button class="setrow" id="sImport"><span>JSON 불러오기<br><small>현재 데이터를 백업 파일로 바꿔요</small></span><span class="go">불러오기</span></button>'+
+    '<button class="setrow dng" id="sReset"><span>전체 초기화<br><small>모든 여행이 지워지고 예시 여행으로 돌아가요</small></span><span class="go" style="color:#b8442c">초기화</span></button></div>'+
+    '<div class="hint" style="text-align:center">데이터는 이 브라우저에만 저장돼요. 기기를 바꾸기 전에 JSON 백업을 받아두세요.</div>';
+  openSheet('설정',html,function(b){
+    $('#sTitleSave',b).addEventListener('click',function(){var v=$('#sTitle',b).value.trim();if(!v){toast('제목을 입력해 주세요');return;}trip().title=v;save();renderTop();toast('제목을 바꿨어요');});
+    $('#sBg',b).addEventListener('click',function(){$('#bgInput').click();});
+    var bd=$('#sBgDel',b);if(bd)bd.addEventListener('click',function(){LS.del(BGKEY+trip().id);renderTop();closeSheet();toast('기본 배경으로 바꿨어요');});
+    $('#sEditTrip',b).addEventListener('click',function(){tripSheet(trip());});
+    $('#sNoti',b).addEventListener('click',function(){
+      if(!('Notification' in window)){toast('이 브라우저는 알림을 지원하지 않아요');return;}
+      try{var p=Notification.requestPermission(function(r){done(r);});if(p&&p.then)p.then(done);}catch(e){toast('알림 권한을 요청할 수 없어요');}
+      var fired=false;function done(r){if(fired)return;fired=true;toast(r==='granted'?'알림이 허용됐어요':'알림이 허용되지 않았어요');settingsSheet();}
+    });
+    $('#sIcs',b).addEventListener('click',function(){var t=trip();if(!t.items.length){toast('내보낼 일정이 없어요');return;}download(fileSafe(t.title)+'.ics','text/calendar;charset=utf-8',icsWrap(sortItems(t.items).map(function(it){return vevent(it,t);}),t.title));toast('캘린더 파일을 만들었어요');});
+    $('#sExport',b).addEventListener('click',function(){var bgs={};state.trips.forEach(function(t){var g=LS.get(BGKEY+t.id,null);if(g)bgs[t.id]=g;});download('jplanner-backup-'+ymd(new Date()).replace(/-/g,'')+'.json','application/json',JSON.stringify({app:'jplanner',version:1,exportedAt:new Date().toISOString(),data:state,bgs:bgs}));toast('백업 파일을 만들었어요');});
+    $('#sImport',b).addEventListener('click',function(){$('#importInput').click();});
+    $('#sReset',b).addEventListener('click',function(){arm(this.querySelector('.go'),'한 번 더 누르세요',function(){
+      LS.keys().forEach(function(k){if(k.indexOf('jplanner')===0)LS.del(k);});
+      var s=sample();state={trips:[s],activeId:s.id};save();closeSheet();switchTrip(s.id,true);toast('초기화했어요');});
+    });
+  });
+}
+$('#importInput').addEventListener('change',function(e){
+  var file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var j=JSON.parse(r.result),data=j&&j.data?j.data:j;
+      if(!data||!Array.isArray(data.trips)||!data.trips.length)throw new Error('format');
+      var prev=JSON.stringify(state);
+      state={trips:data.trips.map(normTrip),activeId:data.activeId};
+      if(!state.trips.some(function(t){return t.id===state.activeId;}))state.activeId=state.trips[0].id;
+      if(!save()){state=JSON.parse(prev);return;}
+      if(j.bgs)Object.keys(j.bgs).forEach(function(id){LS.set(BGKEY+id,j.bgs[id]);});
+      closeSheet();switchTrip(state.activeId,true);toast('여행 '+state.trips.length+'개를 불러왔어요');
+    }catch(err){toast('J플래너 백업 파일이 아니에요');}
+  };
+  r.onerror=function(){toast('파일을 읽지 못했어요');};
+  r.readAsText(file);
+});
+$('#bgInput').addEventListener('change',function(e){
+  var file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
+  readAsDataURL(file).then(function(d){return resizeImage(d,1200,0.78);}).then(function(d){
+    if(!LS.set(BGKEY+trip().id,d)){toast('저장 공간이 부족해 사진을 저장하지 못했어요');return;}
+    renderTop();closeSheet();toast('배경 사진을 바꿨어요');
+  }).catch(function(){toast('사진을 읽지 못했어요');});
+});
+function helpSheet(){
+  var html='<div class="help-hero"><b>J플래너</b><p>여행 일정을 하루 단위로 정리하고, 지도 위에서 동선을 따라가 보는 여행 플래너예요. 모든 데이터는 이 기기 브라우저에만 저장돼요.</p></div>'+
+    '<div class="fgrid">'+
+    '<div class="fcard"><div class="e">🗓️</div><b>일정</b><p>날짜별 카드로 정리하고 시간순으로 자동 정렬</p></div>'+
+    '<div class="fcard"><div class="e">🗺️</div><b>오버뷰</b><p>지도 위 번호 핀과 실제 도로 경로, 캐릭터 이동</p></div>'+
+    '<div class="fcard"><div class="e">📎</div><b>예약 서류함</b><p>일정에 붙인 PDF·사진을 한곳에서 보기</p></div>'+
+    '<div class="fcard"><div class="e">⏰</div><b>알람</b><p>정한 시각에 팝업·소리·알림 (앱이 열려 있을 때)</p></div>'+
+    '<div class="fcard"><div class="e">📅</div><b>캘린더</b><p>.ics 파일로 휴대폰 캘린더에 추가</p></div>'+
+    '<div class="fcard"><div class="e">💾</div><b>백업</b><p>JSON 내보내기·불러오기로 기기 이동</p></div></div>'+
+    '<div class="lb" style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:4px">사용 순서</div><ol class="steps">'+
+    '<li>오른쪽 위 + 버튼으로 새 여행을 만들고 기간·도시를 입력해요.</li>'+
+    '<li>아래 [+ 일정 추가]로 장소를 넣어요. 지도 검색어를 적으면 저장할 때 위치를 자동으로 찾아요.</li>'+
+    '<li>카드의 [길찾기]·[지도보기]로 구글맵을 열고, [캘린더]로 알림을 등록해요.</li>'+
+    '<li>[오버뷰]에서 그날 동선을 확인하고 [다음]으로 캐릭터를 이동시켜요.</li>'+
+    '<li>설정에서 JSON 백업을 받아두면 다른 기기로 옮길 수 있어요.</li></ol>'+
+    '<div class="note">홈 화면에 추가: iPhone Safari는 공유 버튼 → "홈 화면에 추가", Android Chrome은 메뉴 → "홈 화면에 추가".<br>알람은 앱이 열려 있을 때만 동작해요.</div>';
+  openSheet('사용법',html);
+}
+
+/* ---------- Overview / Map ---------- */
+var map=null,ovLayer=null,charMarker=null,ovIdx=0,ovPts=[],segLines=[],segCoords=[],pinMarkers=[],ovGen=0,anim=null,walkTimer=null,following=false,leafletP=null;
+function loadLeaflet(){
+  if(window.L)return Promise.resolve(true);
+  if(leafletP)return leafletP;
+  leafletP=new Promise(function(res){
+    var css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(css);
+    var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    s.onload=function(){res(!!window.L);};s.onerror=function(){leafletP=null;res(false);};document.head.appendChild(s);
+  });
+  return leafletP;
+}
+function mapMsg(t){var m=$('#mapMsg');if(t){m.textContent=t;m.classList.remove('hidden');}else m.classList.add('hidden');}
+function ensureMap(){
+  if(map)return true;if(!window.L)return false;
+  map=L.map('map',{zoomControl:false,attributionControl:true}).setView([35.68,139.76],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  L.control.zoom({position:'topright'}).addTo(map);
+  ovLayer=L.layerGroup().addTo(map);
+  map.on('dragstart zoomstart',function(){following=false;});
+  return true;
+}
+/* pixel sprites */
+function px(rows,pal,s){s=s||3;var w=0;rows.forEach(function(r){w=Math.max(w,r.length);});var h=rows.length,o='';
+  rows.forEach(function(r,y){for(var x=0;x<r.length;x++){var c=r[x];if(c!=='.'&&pal[c])o+='<rect x="'+x+'" y="'+y+'" width="1.05" height="1.05" fill="'+pal[c]+'"/>';}});
+  return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w*s+'" height="'+h*s+'" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">'+o+'</svg>';}
+var PW={h:'#3a2a20',s:'#f2c9a0',e:'#1c2733',b:'#d9724a',n:'#1b4b7a',k:'#1c2733'};
+var UP=['...hhhh...','..hhhhhh..','..hsssss..','..sesses..','..ssssss..','...bbbb...','..bbbbbb..','.sbbbbbbs.','.s.bbbb.s.'];
+var SPR={
+  walkA:px(UP.concat(['..nnnnnn..','..nn..nn..','..nn..nn..','..kk..kk..']),PW,3),
+  walkB:px(UP.slice(0,7).concat(['sbbbbbbbbs','...bbbb...','..nnnnnn..','.nn....nn.','nn......nn','kk......kk']),PW,3),
+  car:px(['....kkkkkkk.....','...kyyyyyyyk....','..kyccykcccyk...','.kyyyyyyyyyyyk..','kyyyyyyyyyyyyyyk','kryyyyyyyyyyyywk','kkkkkkkkkkkkkkkk','.kggk......kggk.','..kk........kk..'],{k:'#1c2733',y:'#e0a94e',c:'#bfe3f5',w:'#fff6c2',r:'#d9724a',g:'#5b6b7a'},3),
+  train:px(['..kkkkkkkkkkkk..','.kbbbbbbbbbbbbk.','kbccbccbccbcccbk','kbccbccbccbcccbk','kbbbbbbbbbbbbbbk','kwwwwwwwwwwwwwwk','kbbbbbbbbbbbbbyk','kkkkkkkkkkkkkkkk','..kgk......kgk..','...k........k...','rrrrrrrrrrrrrrrr'],{k:'#1c2733',b:'#3f7cb0',c:'#bfe3f5',w:'#ffffff',y:'#e0a94e',g:'#5b6b7a',r:'#9aa6b2'},3),
+  bus:px(['.kkkkkkkkkkkkk..','kbbbbbbbbbbbbbk.','kbccbccbccbccbck','kbccbccbccbccbck','kbbbbbbbbbbbbbbk','kbbbbbbbbbbbbbyk','kkkkkkkkkkkkkkkk','.kggk......kggk.','..kk........kk..'],{k:'#1c2733',b:'#d9724a',c:'#fde9dc',y:'#fff6c2',g:'#5b6b7a'},3),
+  tram:px(['.......k........','......k.k.......','.....kkkkk......','..kkkkkkkkkkkk..','.kooooooooooook.','kocccocccocccook','kocccocccocccook','koooooooooooooyk','kwwwwwwwwwwwwwwk','kkkkkkkkkkkkkkkk','..kgk......kgk..','rrrrrrrrrrrrrrrr'],{k:'#1c2733',o:'#2f9a7a',c:'#d9f2ea',w:'#ffffff',y:'#e0a94e',g:'#5b6b7a',r:'#9aa6b2'},3),
+  plane:px(['.....bb.......','......bb......','b......bb.....','bb..bbbbbbbbb.','bbbbbbbbbbbbbb','bb..bbbbbbbbb.','b......bb.....','......bb......','.....bb.......'],{b:'#1b4b7a'},3)
+};
+function spriteFor(move){return {'택시':'car','지하철':'train','기차':'train','트램':'tram','버스':'bus','항공':'plane'}[move]||'walk';}
+function setChar(move,moving,flip){
+  if(!charMarker)return;var el=charMarker.getElement();if(!el)return;var c=el.querySelector('.char'),sp=c.querySelector('.sp');
+  var kind=spriteFor(move);clearInterval(walkTimer);walkTimer=null;
+  c.classList.toggle('moving',!!moving);if(flip!=null)c.classList.toggle('flip',flip);
+  if(kind==='walk'){var f=0;sp.innerHTML=SPR.walkA;if(moving)walkTimer=setInterval(function(){f^=1;sp.innerHTML=f?SPR.walkB:SPR.walkA;},180);}
+  else sp.innerHTML=SPR[kind];
+}
+function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null;}clearInterval(walkTimer);walkTimer=null;if(charMarker){var el=charMarker.getElement();if(el)el.querySelector('.char').classList.remove('moving');}}
+function renderOverview(){
+  if(!map)return;
+  stopAnim();var gen=++ovGen;
+  ovLayer.clearLayers();segLines=[];segCoords=[];pinMarkers=[];charMarker=null;following=false;
+  var t=trip(),items=sortItems(t.items).filter(function(i){return i.day===selDay;});
+  ovPts=items.filter(hasXY);
+  if(ovIdx>=ovPts.length)ovIdx=Math.max(0,ovPts.length-1);
+  if(!ovPts.length){
+    var all=t.items.filter(hasXY);
+    if(all.length)map.fitBounds(L.latLngBounds(all.map(function(i){return [i.lat,i.lng];})).pad(0.2));
+    mapMsg(items.length?'이 날 일정에 좌표가 없어요.\n일정을 편집해 지도 검색어를 확인해 주세요.':'이 날은 아직 일정이 없어요');
+    renderOvInfo();return;
+  }
+  mapMsg('');
+  for(var i=0;i<ovPts.length-1;i++){
+    var a=ovPts[i],b=ovPts[i+1],co=[[a.lat,a.lng],[b.lat,b.lng]];
+    var cached=routeCache()[rkey(a,b)];if(cached&&b.move!=='항공')co=cached;
+    segCoords.push(co);
+    segLines.push(L.polyline(co,{}).addTo(ovLayer));
+  }
+  styleSegs();
+  ovPts.forEach(function(p,i){
+    var icon=L.divIcon({className:'pin-wrap',iconSize:[30,30],iconAnchor:[15,36],html:'<div class="pin" style="--c:'+cat(p.cat).c+'"><b>'+(i+1)+'</b></div><div class="pin-label"><em>'+esc(p.time||'')+'</em>'+esc(p.name)+'</div>'});
+    var m=L.marker([p.lat,p.lng],{icon:icon,zIndexOffset:100-i}).addTo(ovLayer);
+    m.on('click',function(){gotoCard(p.id);});pinMarkers.push(m);
+  });
+  var cur=ovPts[ovIdx];
+  charMarker=L.marker([cur.lat,cur.lng],{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'char-wrap',iconSize:[48,52],iconAnchor:[24,56],html:'<div class="char"><div class="sp"></div><div class="sh"></div></div>'})}).addTo(ovLayer);
+  setChar(cur.move,false,false);
+  pinClasses();
+  if(ovPts.length===1)map.setView([cur.lat,cur.lng],15);else map.fitBounds(L.latLngBounds(ovPts.map(function(p){return [p.lat,p.lng];})).pad(0.18));
+  renderOvInfo();
+  fetchRoutes(gen);
+}
+function styleSegs(){segLines.forEach(function(l,i){l.setStyle(i<ovIdx?{color:'#1b4b7a',weight:5,opacity:.9,dashArray:null}:{color:'#9aa6b2',weight:4,opacity:.9,dashArray:'6 8'});if(i<ovIdx)l.bringToFront();});}
+function pinClasses(){pinMarkers.forEach(function(m,i){var el=m.getElement();if(!el)return;var p=el.querySelector('.pin');p.classList.toggle('done',i<ovIdx);p.classList.toggle('cur',i===ovIdx);});}
+function rkey(a,b){return a.lng.toFixed(5)+','+a.lat.toFixed(5)+';'+b.lng.toFixed(5)+','+b.lat.toFixed(5);}
+var _rc=null;
+function routeCache(){if(!_rc)_rc=LS.get(RKEY,{})||{};return _rc;}
+function routeSave(k,v){var c=routeCache();c[k]=v;var ks=Object.keys(c);while(ks.length>80){delete c[ks.shift()];}if(!LS.set(RKEY,c)){_rc={};_rc[k]=v;LS.set(RKEY,_rc);}}
+function fetchRoutes(gen){
+  var jobs=[];
+  for(var i=0;i<ovPts.length-1;i++)(function(i){
+    var a=ovPts[i],b=ovPts[i+1],k=rkey(a,b);
+    if(b.move==='항공'||routeCache()[k]||hav([a.lat,a.lng],[b.lat,b.lng])<0.03)return;
+    jobs.push(function(){
+      if(gen!==ovGen)return Promise.resolve();
+      var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort();},9000);
+      return fetch('https://router.project-osrm.org/route/v1/driving/'+a.lng+','+a.lat+';'+b.lng+','+b.lat+'?overview=full&geometries=geojson',{signal:ctl?ctl.signal:undefined})
+        .then(function(r){return r.ok?r.json():null;}).then(function(j){
+          clearTimeout(to);
+          if(!j||!j.routes||!j.routes[0])return;
+          var co=j.routes[0].geometry.coordinates.map(function(c){return [c[1],c[0]];});
+          if(co.length<2)return;
+          routeSave(k,co);
+          if(gen!==ovGen)return;
+          segCoords[i]=co;segLines[i].setLatLngs(co);
+        }).catch(function(){clearTimeout(to);});
+    });
+  })(i);
+  jobs.reduce(function(p,f){return p.then(f);},Promise.resolve());
+}
+function posAt(co,cum,d){
+  for(var i=1;i<co.length;i++){if(cum[i]>=d){var seg=cum[i]-cum[i-1],r=seg>0?(d-cum[i-1])/seg:1;return [co[i-1][0]+(co[i][0]-co[i-1][0])*r,co[i-1][1]+(co[i][1]-co[i-1][1])*r,co[i][1]-co[i-1][1]];}}
+  var l=co[co.length-1];return [l[0],l[1],0];
+}
+function animateAlong(co,move,done){
+  var cum=[0];for(var i=1;i<co.length;i++)cum.push(cum[i-1]+hav(co[i-1],co[i]));
+  var total=cum[cum.length-1]||0.0001;
+  var dur=1600+Math.min(1,total/8)*2400;
+  var t0=performance.now(),lastFlip=null;
+  setChar(move,true,co[co.length-1][1]<co[0][1]);
+  following=false;
+  anim={raf:0};
+  function step(now){
+    if(!anim)return;
+    var k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    var p=posAt(co,cum,e*total),ll=L.latLng(p[0],p[1]);
+    charMarker.setLatLng(ll);
+    if(Math.abs(p[2])>1e-7){var fl=p[2]<0;if(fl!==lastFlip){lastFlip=fl;var c=charMarker.getElement();if(c)c.querySelector('.char').classList.toggle('flip',fl);}}
+    if(!following&&!map.getBounds().pad(-0.1).contains(ll))following=true;
+    if(following)map.setView(ll,map.getZoom(),{animate:false});
+    if(k<1)anim.raf=requestAnimationFrame(step);
+    else{anim=null;setChar(move,false,null);if(done)done();}
+  }
+  anim.raf=requestAnimationFrame(step);
+}
+function ovGo(target,animate){
+  if(!ovPts.length)return;
+  target=Math.max(0,Math.min(ovPts.length-1,target));
+  stopAnim();
+  var from=ovIdx;ovIdx=target;
+  renderOvInfo();
+  if(animate&&target===from+1&&segCoords[from]){
+    pinClasses();
+    animateAlong(segCoords[from],ovPts[target].move,function(){styleSegs();pinClasses();});
+  }else{
+    var p=ovPts[target];charMarker.setLatLng([p.lat,p.lng]);setChar(p.move,false,null);styleSegs();pinClasses();
+    if(!map.getBounds().pad(-0.1).contains([p.lat,p.lng]))map.panTo([p.lat,p.lng]);
+  }
+}
+function renderOvInfo(){
+  var box=$('#ovInfo');
+  if(!ovPts.length){
+    var n=trip().items.filter(function(i){return i.day===selDay;}).length;
+    box.innerHTML='<div class="t2">'+md(selDay)+' ('+dow(selDay)+')</div><div class="t1" style="margin-top:2px">'+(n?'지도에 표시할 수 있는 일정이 없어요':'아직 일정이 없어요')+'</div><div class="ovbtns"><button id="ovAdd">+ 일정 추가</button></div>';
+    $('#ovAdd').onclick=function(){itemSheet(null,selDay);};return;
+  }
+  var p=ovPts[ovIdx],nx=ovPts[ovIdx+1],c=cat(p.cat),n=ovPts.length;
+  box.innerHTML='<div class="now"><div class="num" style="background:'+c.c+'">'+(ovIdx+1)+'</div><div style="min-width:0;flex:1"><div class="t1">'+c.e+' '+esc(p.name)+'</div><div class="t2">'+esc(p.time||'시간 미정')+' · '+esc(p.cat)+(p.move?' · '+esc(p.move)+'(으)로 도착':'')+(p.place?' · '+esc(p.place):'')+'</div></div></div>'+
+    (p.memo?'<div class="nx">'+esc(p.memo)+'</div>':'')+
+    (nx?'<div class="nx">다음: <b>'+esc(nx.time||'')+' '+esc(nx.name)+'</b>'+(nx.move?' · '+esc(nx.move):'')+'</div>':'<div class="nx">오늘의 마지막 일정이에요</div>')+
+    '<div class="prog"><span>오늘의 여정 '+(ovIdx+1)+'/'+n+'</span><div class="bar"><i style="width:'+((ovIdx+1)/n*100)+'%"></i></div></div>'+
+    '<div class="ovbtns"><button id="ovPrev">이전</button><button class="nowb" id="ovNow">지금</button><button id="ovNext">다음</button></div>';
+  $('#ovPrev').onclick=function(){if(ovIdx<=0){toast('첫 일정이에요');return;}ovGo(ovIdx-1,false);};
+  $('#ovNext').onclick=function(){if(ovIdx>=ovPts.length-1){toast('오늘의 마지막 일정이에요');return;}ovGo(ovIdx+1,true);};
+  $('#ovNow').onclick=ovNow;
+}
+function ovNow(){
+  var t=trip(),today=ymd(new Date()),days=tripDays(t);
+  if(days.indexOf(today)<0){
+    if(selDay!==days[0]){setSel(days[0],true);ovIdx=0;renderOverview();}else ovGo(0,false);
+    toast(today<t.start?'아직 여행 전이라 첫 일정으로 이동했어요':'여행 기간이 지나 첫 일정으로 이동했어요');return;
+  }
+  if(selDay!==today){setSel(today,true);ovIdx=0;renderOverview();}
+  if(!ovPts.length){toast('오늘은 지도에 표시할 일정이 없어요');return;}
+  var hm=nowHM(),idx=0;ovPts.forEach(function(p,i){if(p.time&&p.time<=hm)idx=i;});
+  ovGo(idx,false);map.setView([ovPts[idx].lat,ovPts[idx].lng],Math.max(map.getZoom(),14));
+  toast('현재 시각 '+hm+' 기준 위치예요');
+}
+function gotoCard(id){
+  var it=findItem(id);if(!it)return;
+  showPage('plan');setSel(it.day,false);
+  setTimeout(function(){var el=document.getElementById('it-'+id);if(!el)return;spyLock=Date.now()+900;el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');setTimeout(function(){el.classList.remove('flash');},1800);},60);
+}
+
+/* ---------- Pages ---------- */
+function showPage(p){
+  page=p;
+  $('#tabPlan').classList.toggle('on',p==='plan');$('#tabOv').classList.toggle('on',p==='ov');
+  $('#pagePlan').classList.toggle('hidden',p!=='plan');$('#pageOv').classList.toggle('hidden',p!=='ov');
+  $('#bottomBar').classList.toggle('hidden',p!=='plan');$('#app').classList.toggle('ov',p==='ov');
+  var pt=$('.pagetabs'),y=pt.getBoundingClientRect().top+window.scrollY-$('.appbar').offsetHeight;
+  if(window.scrollY>y)window.scrollTo(0,y);
+  if(p==='ov'){
+    stopAnim();
+    if(!map)mapMsg('지도를 불러오는 중…');
+    loadLeaflet().then(function(ok){
+      if(page!=='ov')return;
+      if(!ok||!ensureMap()){mapMsg('지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');renderOvPlaceholder();return;}
+      setTimeout(function(){map.invalidateSize();renderOverview();},30);
+    });
+  }else stopAnim();
+}
+function renderOvPlaceholder(){ovPts=[];renderOvInfo();}
+$('#tabPlan').addEventListener('click',function(){if(page!=='plan'){showPage('plan');var s=document.getElementById('day-'+selDay);if(s){spyLock=Date.now()+600;s.scrollIntoView({block:'start'});}}});
+$('#tabOv').addEventListener('click',function(){if(page!=='ov'){ovIdx=0;showPage('ov');}});
+
+/* ---------- Alarm ---------- */
+var actx=null;
+function unlockAudio(){try{if(!actx){var C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C();}if(actx&&actx.state==='suspended')actx.resume();}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{passive:true});
+function beep(){
+  try{unlockAudio();if(!actx)return;var t=actx.currentTime;
+    [0,0.28,0.56].forEach(function(o){var os=actx.createOscillator(),g=actx.createGain();os.type='sine';os.frequency.value=o===0.56?1175:880;g.gain.setValueAtTime(0.0001,t+o);g.gain.exponentialRampToValueAtTime(0.25,t+o+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+o+0.22);os.connect(g);g.connect(actx.destination);os.start(t+o);os.stop(t+o+0.25);});
+  }catch(e){}
+}
+var popT;
+function fireAlarm(it,t){
+  var pop=$('#alarmPop'),c=cat(it.cat);
+  pop.innerHTML='<div class="e">'+c.e+'</div><div class="tx"><b>'+esc(it.name)+'</b><small>'+esc(it.time||'')+' · '+esc(t.title)+(it.place?' · '+esc(it.place):'')+'</small></div><button id="popGo">보기</button>';
+  pop.classList.add('show');clearTimeout(popT);popT=setTimeout(function(){pop.classList.remove('show');},12000);
+  $('#popGo').onclick=function(){pop.classList.remove('show');if(state.activeId!==t.id)switchTrip(t.id);gotoCard(it.id);};
+  beep();
+  try{if('Notification' in window&&Notification.permission==='granted'){var n=new Notification('⏰ '+it.name,{body:(it.time||'')+(it.place?' · '+it.place:''),tag:it.id});n.onclick=function(){window.focus();n.close();};}}catch(e){}
+  if(navigator.vibrate)try{navigator.vibrate([200,100,200]);}catch(e){}
+}
+function checkAlarms(){
+  var now=new Date(),today=ymd(now),mins=now.getHours()*60+now.getMinutes();
+  var fired=LS.get(FIRED,{})||{},changed=false,cut=Date.now()-14*86400000;
+  Object.keys(fired).forEach(function(k){if(fired[k]<cut){delete fired[k];changed=true;}});
+  state.trips.forEach(function(t){t.items.forEach(function(it){
+    if(!it.alarm||it.day!==today)return;var am=toMin(it.alarm);if(am==null)return;
+    if(mins>=am&&mins<am+3){var k=it.id+'|'+it.day+'|'+it.alarm;if(!fired[k]){fired[k]=Date.now();changed=true;fireAlarm(it,t);}}
+  });});
+  if(changed)LS.set(FIRED,fired);
+}
+setInterval(checkAlarms,15000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){checkAlarms();renderTop();}});
+
+/* ---------- PWA ---------- */
+function setupPWA(){
+  try{
+    function icon(size){var c=document.createElement('canvas');c.width=c.height=size;var x=c.getContext('2d');
+      var g=x.createLinearGradient(0,0,size,size);g.addColorStop(0,'#1b4b7a');g.addColorStop(1,'#3f7cb0');x.fillStyle=g;x.fillRect(0,0,size,size);
+      x.fillStyle='#e0a94e';x.beginPath();x.arc(size*.76,size*.26,size*.1,0,Math.PI*2);x.fill();
+      x.fillStyle='#fff';x.font='800 '+Math.round(size*.56)+'px -apple-system,"Apple SD Gothic Neo",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('J',size*.47,size*.55);
+      return c.toDataURL('image/png');}
+    var i180=icon(180),i192=icon(192),i512=icon(512);
+    $('#appleIcon').href=i180;
+    var start=location.href.split('#')[0];
+    var man={name:'J플래너',short_name:'J플래너',description:'여행 일정 플래너',start_url:start,scope:start.replace(/[^/]*$/,''),display:'standalone',background_color:'#f6f8fa',theme_color:'#1b4b7a',lang:'ko',
+      icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+    $('#manifestLink').href='data:application/manifest+json;charset=utf-8,'+encodeURIComponent(JSON.stringify(man));
+  }catch(e){}
+}
+
+/* ---------- Wiring ---------- */
+$('#helpBtn').addEventListener('click',helpSheet);
+$('#tripBtn').addEventListener('click',tripListSheet);
+$('#newTripBtn').addEventListener('click',function(){tripSheet(null);});
+$('#camBtn').addEventListener('click',function(){$('#bgInput').click();});
+$('#addItemBtn').addEventListener('click',function(){itemSheet(null,selDay);});
+$('#settingsBtn').addEventListener('click',settingsSheet);
+
+function renderAll(){renderTop();renderDayTabs();renderPlan();if(page==='ov')renderOverview();}
+renderAll();
+setupPWA();
+checkAlarms();
+window.addEventListener('resize',function(){if(map&&page==='ov')map.invalidateSize();});
+})();
+</script>
+</body>
+</html>
