@@ -338,8 +338,7 @@ html[data-theme=dark] .pin-label{background:#19212b;color:#e4eaf0}html[data-them
 html[data-theme=dark] .pin{border-color:#19212b}
 html[data-theme=dark] .item.flash{animation:flashD 1.6s ease}
 @keyframes flashD{0%,100%{background:var(--card)}25%,60%{background:#2e2420}}
-html[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88)}
-html[data-theme=dark] .leaflet-container{background:#151c25}
+html[data-theme=dark] .leaflet-container{background:#262626}
 html[data-theme=dark] .leaflet-bar a{background:#19212b;color:#e4eaf0;border-color:#2a3441}
 html[data-theme=dark] .leaflet-control-attribution{background:rgba(25,33,43,.8)!important;color:#8e9cab}
 html[data-theme=dark] .leaflet-control-attribution a{color:#9cc4ee}
@@ -559,6 +558,7 @@ function applyTheme(){
   var dark=themePref==='dark'||(themePref==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
   var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#19212b':'#1b4b7a');
+  try{setBaseLayer();}catch(e){}
 }
 applyTheme();
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(themePref==='system')applyTheme();});}catch(e){}
@@ -1405,6 +1405,17 @@ function undoUpdate(){
 }
 
 /* ---------- Overview / Map ---------- */
+var CARTO_KEY='cb1_5lgn_1_536a9b0cfb17af5be04fbdd8';
+var baseLayer=null;
+function setBaseLayer(){
+  if(!map||!window.L)return;
+  var dark=document.documentElement.getAttribute('data-theme')==='dark',key=dark?'dark':'voyager';
+  if(baseLayer&&baseLayer._jk===key)return;
+  if(baseLayer)map.removeLayer(baseLayer);
+  baseLayer=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/'+(dark?'dark_all':'voyager')+'/{z}/{x}/{y}.png?key='+CARTO_KEY,
+    {maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'});
+  baseLayer._jk=key;baseLayer.addTo(map);baseLayer.bringToBack();
+}
 var map=null,ovLayer=null,charMarker=null,ovIdx=0,ovPts=[],segLines=[],segCoords=[],pinMarkers=[],ovGen=0,anim=null,walkTimer=null,following=false,leafletP=null;
 function loadLeaflet(){
   if(window.L)return Promise.resolve(true);
@@ -1420,7 +1431,7 @@ function mapMsg(t){var m=$('#mapMsg');if(t){m.textContent=t;m.classList.remove('
 function ensureMap(){
   if(map)return true;if(!window.L)return false;
   map=L.map('map',{zoomControl:false,attributionControl:true}).setView([35.68,139.76],12);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  baseLayer=null;setBaseLayer();
   L.control.zoom({position:'topright'}).addTo(map);
   ovLayer=L.layerGroup().addTo(map);
   map.on('dragstart zoomstart',function(){following=false;});
