@@ -9,8 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="J플래너">
-<link rel="manifest" id="manifestLink" href="data:application/manifest+json,%7B%22name%22%3A%22J%ED%94%8C%EB%9E%98%EB%84%88%22%2C%22short_name%22%3A%22J%ED%94%8C%EB%9E%98%EB%84%88%22%2C%22display%22%3A%22standalone%22%2C%22theme_color%22%3A%22%231b4b7a%22%2C%22background_color%22%3A%22%23f6f8fa%22%7D">
-<link rel="apple-touch-icon" id="appleIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231b4b7a'/%3E%3Ctext x='90' y='122' font-size='100' font-weight='800' text-anchor='middle' fill='white' font-family='sans-serif'%3EJ%3C/text%3E%3C/svg%3E">
+<link rel="manifest" id="manifestLink" href="manifest.json">
+<link rel="apple-touch-icon" id="appleIcon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root{
   --navy:#1b4b7a;--blue:#3f7cb0;--orange:#d9724a;--gold:#e0a94e;
@@ -1085,6 +1086,10 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){che
 
 /* ---------- PWA ---------- */
 function setupPWA(){
+  if(location.protocol!=='file:'){
+    if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+    return;
+  }
   try{
     function icon(size){var c=document.createElement('canvas');c.width=c.height=size;var x=c.getContext('2d');
       var g=x.createLinearGradient(0,0,size,size);g.addColorStop(0,'#1b4b7a');g.addColorStop(1,'#3f7cb0');x.fillStyle=g;x.fillRect(0,0,size,size);
