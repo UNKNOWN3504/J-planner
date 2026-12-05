@@ -12,6 +12,7 @@
 <link rel="manifest" id="manifestLink" href="manifest.json?v=2">
 <link rel="apple-touch-icon" id="appleIcon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<script>try{var _t=localStorage.getItem('jplanner.theme');_t=_t?JSON.parse(_t):'system';if(_t!=='light'&&_t!=='dark')_t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',_t);}catch(e){}</script>
 <style>
 :root{
   --navy:#1b4b7a;--blue:#3f7cb0;--orange:#d9724a;--gold:#e0a94e;
@@ -306,6 +307,45 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
 @keyframes slideL{from{opacity:.3;transform:translateX(24px)}to{opacity:1;transform:none}}
 @keyframes slideR{from{opacity:.3;transform:translateX(-24px)}to{opacity:1;transform:none}}
 
+
+/* ===== Dark theme ===== */
+html[data-theme=dark]{color-scheme:dark;--navy:#3f7fc4;--blue:#7fb0e0;--bg:#10151c;--card:#19212b;--line:#2a3441;--text:#e4eaf0;--sub:#8e9cab;--shadow:0 2px 10px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.3)}
+html[data-theme=dark] body{background:#0b0f14}
+html[data-theme=dark] .appbar{background:rgba(25,33,43,.96)}
+html[data-theme=dark] .daytabs{background:rgba(16,21,28,.97)}
+html[data-theme=dark] .ab-btn,html[data-theme=dark] .badge,html[data-theme=dark] .acts button,html[data-theme=dark] .ovbtns button,html[data-theme=dark] .btn,html[data-theme=dark] .sheet .x,html[data-theme=dark] .triprow .sm,html[data-theme=dark] .bsum .rate,html[data-theme=dark] .ckg-h .more,html[data-theme=dark] .catrow .bar,html[data-theme=dark] .bbar,html[data-theme=dark] .prog .bar,html[data-theme=dark] .ovinfo .nx,html[data-theme=dark] .fi{background:#232d39}
+html[data-theme=dark] .acts button{color:#c9d3dd}
+html[data-theme=dark] .acts button.pri,html[data-theme=dark] .badge.mv,html[data-theme=dark] .doc .ty.img,html[data-theme=dark] .upr .tag.up{background:#1f3550;color:#9cc4ee}
+html[data-theme=dark] .acts button.del,html[data-theme=dark] .triprow .sm.del,html[data-theme=dark] .setrow.dng,html[data-theme=dark] .setrow.dng .go{color:#f08a72!important}
+html[data-theme=dark] .trip-btn,html[data-theme=dark] .pagetabs button,html[data-theme=dark] .chip,html[data-theme=dark] .chips button,html[data-theme=dark] .viewchips button,html[data-theme=dark] .daynav button,html[data-theme=dark] .bottombar .set,html[data-theme=dark] .sheet,html[data-theme=dark] .alarmpop,html[data-theme=dark] .fmid .ln span{background:var(--card)}
+html[data-theme=dark] .pagetabs button.on,html[data-theme=dark] .chip.on,html[data-theme=dark] .chips button.on,html[data-theme=dark] .viewchips button.on{background:var(--navy);color:#fff}
+html[data-theme=dark] .chips button,html[data-theme=dark] .viewchips button{color:#c2ccd6}
+html[data-theme=dark] .add-flight,html[data-theme=dark] .inp,html[data-theme=dark] .ckadd input,html[data-theme=dark] .ckg-h,html[data-theme=dark] .setgrp h4,html[data-theme=dark] .filebtn,html[data-theme=dark] .fcard,html[data-theme=dark] .mapbox{background:#151c25}
+html[data-theme=dark] .inp:focus,html[data-theme=dark] .ckadd input:focus{background:#1b2430}
+html[data-theme=dark] .add-flight,html[data-theme=dark] .filebtn,html[data-theme=dark] .ckadd input,html[data-theme=dark] .empty{border-color:#3a4757}
+html[data-theme=dark] .bottombar{background:linear-gradient(180deg,rgba(16,21,28,0),rgba(16,21,28,.95) 30%)}
+html[data-theme=dark] .memo,html[data-theme=dark] .ovinfo .nx,html[data-theme=dark] .upr ul{color:#b8c3ce}
+html[data-theme=dark] .btn.dng{background:#3a2320;color:#f08a72}
+html[data-theme=dark] .badge.al{background:#3a3020;color:#e8c27a}
+html[data-theme=dark] .doc .ty.pdf{background:#3a2520;color:#f0a080}
+html[data-theme=dark] .note{background:#2e2717;border-color:#4a3d1f;color:#e8c98a}
+html[data-theme=dark] .dcol i{background:#3c5a7a}html[data-theme=dark] .dcol.on i{background:var(--blue)}
+html[data-theme=dark] .ck .box,html[data-theme=dark] .triprow .ck{border-color:#4a5868}
+html[data-theme=dark] .ck.done .tx{color:#6b7886}
+html[data-theme=dark] .upr .tag.new{background:#1d3a30;color:#7fd3b0}
+html[data-theme=dark] .sheet .grab{background:#3a4757}
+html[data-theme=dark] .pin-label{background:#19212b;color:#e4eaf0}html[data-theme=dark] .pin-label em{color:#9cc4ee}
+html[data-theme=dark] .pin{border-color:#19212b}
+html[data-theme=dark] .item.flash{animation:flashD 1.6s ease}
+@keyframes flashD{0%,100%{background:var(--card)}25%,60%{background:#2e2420}}
+html[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88)}
+html[data-theme=dark] .leaflet-container{background:#151c25}
+html[data-theme=dark] .leaflet-bar a{background:#19212b;color:#e4eaf0;border-color:#2a3441}
+html[data-theme=dark] .leaflet-control-attribution{background:rgba(25,33,43,.8)!important;color:#8e9cab}
+html[data-theme=dark] .leaflet-control-attribution a{color:#9cc4ee}
+html[data-theme=dark] .setrow{color:var(--text)}
+html[data-theme=dark] .amt-inp,html[data-theme=dark] .inp{color:var(--text)}
+
 /* Toast & alarm */
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -514,6 +554,14 @@ function cityFor(t,i,len){var c=t.cities.length;if(!c)return '';return t.cities[
 function sortItems(a){return a.slice().sort(function(x,y){if(x.day!==y.day)return x.day<y.day?-1:1;var tx=x.time||'99:99',ty=y.time||'99:99';return tx<ty?-1:tx>ty?1:0;});}
 
 /* ---------- UI state ---------- */
+var themePref=LS.get('jplanner.theme','system');if(['system','light','dark'].indexOf(themePref)<0)themePref='system';
+function applyTheme(){
+  var dark=themePref==='dark'||(themePref==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#19212b':'#1b4b7a');
+}
+applyTheme();
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(themePref==='system')applyTheme();});}catch(e){}
 var page='plan', selDay=null, spyLock=0, viewMode=LS.get('jplanner.view','scroll')==='page'?'page':'scroll';
 function defaultDay(t){var days=tripDays(t),today=ymd(new Date());return days.indexOf(today)>=0?today:days[0];}
 selDay=defaultDay(trip());
@@ -924,7 +972,8 @@ function settingsSheet(){
     '<div class="setgrp"><h4>가계부</h4><button class="setrow" id="sBudget"><span>통화·환율·예산 설정<br><small>'+(t.cur?'1 '+t.cur+' = '+(t.rate?numFmt(t.rate)+'원':'환율 미입력'):'현지 통화 미설정')+(t.budget?' · 예산 '+won(t.budget):'')+'</small></span><span class="go">설정</span></button>'+
     '<button class="setrow" id="sCsv"><span>가계부 CSV 내보내기<br><small>엑셀·구글 시트에서 열 수 있어요</small></span><span class="go">내보내기</span></button></div>'+
     '<div class="setgrp"><h4>도움말</h4><button class="setrow" id="sHelp"><span>사용법<br><small>기능 소개와 사용 순서</small></span><span class="go">보기</span></button></div>'+
-    '<div class="setgrp"><h4>화면</h4><div class="setrow"><span>일정 표시 방법<br><small id="vmHint">'+(viewMode==='page'?'날짜를 누르면 그날 일정만 보여요':'모든 날짜를 이어서 스크롤해요')+'</small></span><span class="viewchips" id="vmChips"><button data-v="scroll" class="'+(viewMode==='scroll'?'on':'')+'">스크롤</button><button data-v="page" class="'+(viewMode==='page'?'on':'')+'">페이지</button></span></div></div>'+
+    '<div class="setgrp"><h4>화면</h4><div class="setrow"><span>일정 표시 방법<br><small id="vmHint">'+(viewMode==='page'?'날짜를 누르면 그날 일정만 보여요':'모든 날짜를 이어서 스크롤해요')+'</small></span><span class="viewchips" id="vmChips"><button data-v="scroll" class="'+(viewMode==='scroll'?'on':'')+'">스크롤</button><button data-v="page" class="'+(viewMode==='page'?'on':'')+'">페이지</button></span></div>'+
+    '<div class="setrow"><span>테마<br><small>시스템은 폰 다크 모드를 따라가요</small></span><span class="viewchips" id="thChips">'+[['system','시스템'],['light','라이트'],['dark','다크']].map(function(x){return '<button data-v="'+x[0]+'" class="'+(themePref===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</span></div></div>'+
     '<div class="setgrp"><h4>업데이트</h4><button class="setrow" id="sUpd"><span>클립보드의 JSON 적용<br><small>Claude가 준 JSON을 복사한 뒤 누르세요</small></span><span class="go">업데이트</span></button>'+
     '<button class="setrow" id="sPaste"><span>직접 붙여넣기·파일로 업데이트</span><span class="go">열기</span></button>'+
     (LS.get('jplanner.undo',null)?'<button class="setrow" id="sUndo"><span>마지막 업데이트 되돌리기<br><small>'+(function(){var u=LS.get('jplanner.undo',null);var d=new Date(u.at);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' 업데이트 이전 상태로';})()+'</small></span><span class="go">되돌리기</span></button>':'')+'</div>'+
@@ -946,6 +995,8 @@ function settingsSheet(){
     $('#sIcs',b).addEventListener('click',function(){var t=trip();if(!t.items.length){toast('내보낼 일정이 없어요');return;}download(fileSafe(t.title)+'.ics','text/calendar;charset=utf-8',icsWrap(sortItems(t.items).map(function(it){return vevent(it,t);}),t.title));toast('캘린더 파일을 만들었어요');});
     $('#sBudget',b).addEventListener('click',budgetSetSheet);
     $('#sHelp',b).addEventListener('click',helpSheet);
+    $('#thChips',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;themePref=x.dataset.v;LS.set('jplanner.theme',themePref);applyTheme();
+      $$('#thChips button',b).forEach(function(y){y.classList.toggle('on',y===x);});});
     $('#vmChips',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;viewMode=x.dataset.v;LS.set('jplanner.view',viewMode);
       $$('#vmChips button',b).forEach(function(y){y.classList.toggle('on',y===x);});
       $('#vmHint',b).textContent=viewMode==='page'?'날짜를 누르면 그날 일정만 보여요':'모든 날짜를 이어서 스크롤해요';
