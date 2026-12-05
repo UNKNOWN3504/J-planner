@@ -266,6 +266,27 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
 .explist{margin-bottom:6px}
 .amt-inp{font-size:28px;font-weight:800;height:60px;text-align:right;font-variant-numeric:tabular-nums}
 
+/* Checklist */
+.ckg{margin-bottom:12px;overflow:hidden}
+.ckg-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:#fbfcfd}
+.ckg-h b{font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ckg-h .cnt{font-size:12px;color:var(--sub);font-weight:800;font-variant-numeric:tabular-nums}
+.ckg-h .cnt.all{color:#2f9a7a}
+.ckg-h .more{width:32px;height:30px;border-radius:9px;background:#eef2f6;color:var(--sub);font-weight:800;letter-spacing:1px}
+.ck{display:flex;align-items:center;gap:10px;padding:4px 8px 4px 4px;border-bottom:1px solid var(--line)}
+.ck .tg{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px;text-align:left}
+.ck .box{width:24px;height:24px;border-radius:7px;border:2px solid #c3cfda;display:grid;place-items:center;flex:none;color:#fff;font-weight:800;font-size:14px;transition:background .15s,border-color .15s}
+.ck.done .box{background:var(--navy);border-color:var(--navy)}
+.ck .tx{flex:1;min-width:0;font-size:15px;word-break:break-word}
+.ck.done .tx{color:#9aa6b2;text-decoration:line-through}
+.ck .ed{font-size:12px;font-weight:700;color:var(--sub);padding:6px 8px;border-radius:8px;flex:none}
+.ckmsg{padding:12px 14px;font-size:13px;color:#2f9a7a;font-weight:700;border-bottom:1px solid var(--line)}
+.ckadd{display:flex;gap:8px;padding:10px 12px}
+.ckadd input{flex:1;min-width:0;height:42px;border:1.5px dashed #c7d3df;border-radius:11px;padding:0 12px;background:#fbfcfd;font-size:16px;outline:none}
+.ckadd input:focus{border-style:solid;border-color:var(--blue);background:#fff}
+.ckadd button{height:42px;padding:0 14px;border-radius:11px;background:var(--navy);color:#fff;font-weight:800;flex:none}
+.pagetabs button{font-size:14px}
+
 /* Toast & alarm */
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -299,6 +320,7 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
     <button id="tabPlan" class="on">일정</button>
     <button id="tabOv">오버뷰</button>
     <button id="tabBudget">가계부</button>
+    <button id="tabCheck">체크리스트</button>
   </nav>
 
   <nav class="daytabs" id="dayTabs"></nav>
@@ -314,6 +336,10 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
   <main id="pageOv" class="hidden">
     <div class="mapbox"><div id="map"></div><div class="mapmsg hidden" id="mapMsg"></div></div>
     <div class="card ovinfo" id="ovInfo"></div>
+  </main>
+
+  <main id="pageCheck" class="wrap hidden">
+    <div id="ckBody"></div>
   </main>
 
   <main id="pageBudget" class="wrap hidden">
@@ -398,7 +424,10 @@ function sample(){
   var tid=uid();
   function it(day,time,c,name,place,lat,lng,move,memo,alarm){return {id:uid(),day:day,time:time,cat:c,name:name,place:place,mapUrl:'',memo:memo||'',move:move||'',alarm:alarm||'',lat:lat,lng:lng,userDocs:[]};}
   function ex(day,c,name,amount,local,pay){return {id:uid(),day:day,time:'',cat:c,name:name,amount:amount,local:local,pay:pay,memo:''};}
-  return {id:tid,title:'도쿄 겨울 여행',start:'2027-01-10',end:'2027-01-12',note:'2인',cities:['도쿄'],cur:'JPY',rate:9.5,budget:1200000,
+  function ck(g,text,done){return {id:uid(),g:g,text:text,done:!!done};}
+  return {id:tid,title:'도쿄 겨울 여행',checkGroups:['예약','준비물'],
+    checks:[ck('예약','항공권 예약',1),ck('예약','신주쿠 호텔 예약',1),ck('예약','스카이트리 입장권'),ck('예약','시부야 초밥집 예약'),ck('예약','여행자 보험'),
+      ck('준비물','여권',1),ck('준비물','엔화 환전'),ck('준비물','eSIM 구매'),ck('준비물','110V 돼지코 어댑터'),ck('준비물','보조배터리·충전기'),ck('준비물','상비약')],start:'2027-01-10',end:'2027-01-12',note:'2인',cities:['도쿄'],cur:'JPY',rate:9.5,budget:1200000,
     expenses:[
       ex('2027-01-10','숙박','신주쿠 호텔 2박',286000,false,'카드'),
       ex('2027-01-10','교통','나리타 익스프레스 2인',6500,true,'카드'),
@@ -432,6 +461,12 @@ function normTrip(t){
     var lat=i.lat==null||i.lat===''?null:Number(i.lat),lng=i.lng==null||i.lng===''?null:Number(i.lng);
     return {id:i.id||uid(),day:validYmd(i.day)?i.day:out.start,time:String(i.time||''),cat:CATS[i.cat]?i.cat:'기타',name:String(i.name||''),place:String(i.place||''),mapUrl:String(i.mapUrl||''),memo:String(i.memo||''),move:String(i.move||''),alarm:String(i.alarm||''),lat:isFinite(lat)?lat:null,lng:isFinite(lng)?lng:null,userDocs:Array.isArray(i.userDocs)?i.userDocs.filter(function(d){return d&&d.data;}):[]};
   });
+  var groups=[];(Array.isArray(t.checkGroups)?t.checkGroups:[]).forEach(function(g){g=String(g||'').trim();if(g&&groups.indexOf(g)<0)groups.push(g);});
+  out.checks=(Array.isArray(t.checks)?t.checks:[]).filter(function(c){return c&&typeof c==='object'&&(c.text||c.name);}).map(function(c){
+    var g=String(c.g||c.group||'기타').trim()||'기타';if(groups.indexOf(g)<0)groups.push(g);
+    return {id:c.id||uid(),g:g,text:String(c.text||c.name),done:!!c.done};
+  });
+  out.checkGroups=groups.length?groups:['예약','준비물'];
   out.cur=String(t.cur||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);
   out.rate=Number(t.rate)>0?Number(t.rate):0;
   out.budget=Number(t.budget)>0?Number(t.budget):0;
@@ -588,7 +623,7 @@ function arm(btn,label,fn){
 /* scroll spy */
 window.addEventListener('scroll',function(){
   $('#dayTabs').classList.toggle('stuck',$('#dayTabs').getBoundingClientRect().top<=$('.appbar').offsetHeight+1);
-  if(page==='ov'||Date.now()<spyLock)return;
+  if(page==='ov'||page==='check'||Date.now()<spyLock)return;
   var lim=$('.appbar').offsetHeight+$('#dayTabs').offsetHeight+20,cur=null,sel=page==='plan'?'#list .day[data-day]':'#blist .day[data-day]';
   $$(sel).forEach(function(s){if(s.getBoundingClientRect().top<=lim)cur=s.dataset.day;});
   if(!cur){var f=$(sel);cur=f?f.dataset.day:null;}
@@ -909,7 +944,8 @@ function helpSheet(){
     '<div class="fcard"><div class="e">⏰</div><b>알람</b><p>정한 시각에 팝업·소리·알림 (앱이 열려 있을 때)</p></div>'+
     '<div class="fcard"><div class="e">📅</div><b>캘린더</b><p>.ics 파일로 휴대폰 캘린더에 추가</p></div>'+
     '<div class="fcard"><div class="e">💾</div><b>백업</b><p>JSON 내보내기·불러오기로 기기 이동</p></div>'+
-    '<div class="fcard" style="grid-column:1/-1"><div class="e">💰</div><b>가계부</b><p>날짜·항목별 지출 기록. 현지 통화로 적으면 입력한 환율로 원화 합산, 예산 대비 사용률 표시</p></div></div>'+
+    '<div class="fcard" style="grid-column:1/-1"><div class="e">💰</div><b>가계부</b><p>날짜·항목별 지출 기록. 현지 통화로 적으면 입력한 환율로 원화 합산, 예산 대비 사용률 표시</p></div>'+
+    '<div class="fcard" style="grid-column:1/-1"><div class="e">✅</div><b>체크리스트</b><p>예약·준비물처럼 그룹을 직접 만들고, 끝낸 항목은 탭해서 체크</p></div></div>'+
     '<div class="lb" style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:4px">사용 순서</div><ol class="steps">'+
     '<li>오른쪽 위 + 버튼으로 새 여행을 만들고 기간·도시를 입력해요.</li>'+
     '<li>아래 [+ 일정 추가]로 장소를 넣어요. 지도 검색어를 적으면 저장할 때 위치를 자동으로 찾아요.</li>'+
@@ -1025,6 +1061,103 @@ function exportCSV(){
   sortExp(t.expenses).forEach(function(e){var k=expKRW(e,t);rows.push([e.day,e.time,e.cat,e.name,e.amount,e.local?(t.cur||'현지'):'KRW',k==null?'':Math.round(k),e.pay,e.memo]);});
   download(fileSafe(t.title)+'-가계부.csv','text/csv;charset=utf-8','﻿'+rows.map(function(r){return r.map(q).join(',');}).join('\r\n'));
   toast('CSV 파일을 만들었어요');
+}
+
+/* ---------- Checklist ---------- */
+var ckHide=!!LS.get('jplanner.ckhide',false);
+function renderCheck(focusGi){
+  var t=trip(),all=t.checks,done=all.filter(function(c){return c.done;}).length,pct=all.length?Math.round(done/all.length*100):0;
+  var h='<div class="card bsum"><div class="lb2">준비 진행률</div><div class="big">'+pct+'%</div><div class="sm">'+all.length+'개 중 '+done+'개 완료'+(all.length&&done===all.length?' · 준비 끝!':'')+'</div>'+
+    '<div class="bbar"><i style="width:'+pct+'%"></i></div><button class="link-btn" id="ckHide" style="padding:4px 0">'+(ckHide?'완료 항목 보이기':'완료 항목 숨기기')+'</button></div><div style="height:12px"></div>';
+  t.checkGroups.forEach(function(g,gi){
+    var its=all.filter(function(c){return c.g===g;}),d=its.filter(function(c){return c.done;}).length,shown=ckHide?its.filter(function(c){return !c.done;}):its;
+    h+='<div class="card ckg"><div class="ckg-h"><b>'+esc(g)+'</b><span class="cnt'+(its.length&&d===its.length?' all':'')+'">'+d+'/'+its.length+'</span><button class="more" data-gm="'+gi+'" aria-label="그룹 관리">···</button></div>'+
+      shown.map(function(c){return '<div class="ck'+(c.done?' done':'')+'"><button class="tg" data-tg="'+c.id+'"><span class="box">'+(c.done?'✓':'')+'</span><span class="tx">'+esc(c.text)+'</span></button><button class="ed" data-ed="'+c.id+'">편집</button></div>';}).join('')+
+      (its.length&&!shown.length?'<div class="ckmsg">모두 완료했어요</div>':'')+
+      '<div class="ckadd"><input data-ga="'+gi+'" placeholder="'+esc(g)+'에 항목 추가" enterkeyhint="done" autocomplete="off"><button data-gab="'+gi+'">추가</button></div></div>';
+  });
+  h+='<button class="add-flight" id="ckNewG">+ 그룹 추가</button>';
+  $('#ckBody').innerHTML=h;
+  if(focusGi!=null){var inp=$('#ckBody input[data-ga="'+focusGi+'"]');if(inp)try{inp.focus({preventScroll:true});}catch(e){inp.focus();}}
+}
+function ckFind(id){var t=trip();for(var i=0;i<t.checks.length;i++)if(t.checks[i].id===id)return t.checks[i];return null;}
+function ckAdd(gi){
+  var inp=$('#ckBody input[data-ga="'+gi+'"]'),v=inp?inp.value.trim():'';
+  if(!v){if(inp)inp.focus();return;}
+  var t=trip();t.checks.push({id:uid(),g:t.checkGroups[gi],text:v,done:false});
+  if(!save()){t.checks.pop();return;}
+  renderCheck(gi);
+}
+$('#pageCheck').addEventListener('click',function(e){
+  var b;
+  if((b=e.target.closest('[data-tg]'))){var c=ckFind(b.dataset.tg);if(c){c.done=!c.done;save();renderCheck();}return;}
+  if((b=e.target.closest('[data-ed]'))){var c2=ckFind(b.dataset.ed);if(c2)ckItemSheet(c2);return;}
+  if((b=e.target.closest('[data-gab]'))){ckAdd(+b.dataset.gab);return;}
+  if((b=e.target.closest('[data-gm]'))){ckGroupSheet(+b.dataset.gm);return;}
+  if(e.target.closest('#ckHide')){ckHide=!ckHide;LS.set('jplanner.ckhide',ckHide);renderCheck();return;}
+  if(e.target.closest('#ckNewG'))ckNewGroupSheet();
+});
+$('#pageCheck').addEventListener('keydown',function(e){
+  var inp=e.target.closest('input[data-ga]');if(!inp)return;
+  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();ckAdd(+inp.dataset.ga);}
+});
+function ckItemSheet(c,gi){
+  var t=trip(),isNew=!c;
+  var f=c?{id:c.id,g:c.g,text:c.text,done:c.done}:{id:uid(),g:t.checkGroups[gi||0]||t.checkGroups[0],text:'',done:false};
+  var html='<div class="fld"><label for="cText">내용</label><input class="inp" id="cText" placeholder="예: 여권 유효기간 확인" value="'+esc(f.text)+'"></div>'+
+    '<div class="fld"><span class="lb">그룹</span><div class="chips" id="cGroup">'+t.checkGroups.map(function(g){return '<button type="button" data-v="'+esc(g)+'" class="'+(f.g===g?'on':'')+'">'+esc(g)+'</button>';}).join('')+'<button type="button" data-new="1">+ 새 그룹</button></div>'+
+    '<input class="inp hidden" id="cNewG" placeholder="새 그룹 이름 (예: 환전·결제)" style="margin-top:8px"></div>'+
+    (isNew?'':'<div class="fld"><span class="lb">상태</span><div class="chips" id="cDone"><button type="button" data-v="0" class="'+(f.done?'':'on')+'">할 일</button><button type="button" data-v="1" class="'+(f.done?'on':'')+'">완료</button></div></div>')+
+    '<div class="btnrow"><button class="btn pri" id="cSave">저장</button>'+(isNew?'':'<button class="btn dng" id="cDel">삭제</button>')+'<button class="btn" id="cCancel">취소</button></div>';
+  openSheet(isNew?'체크리스트 항목 추가':'항목 편집',html,function(b){
+    var useNew=false;
+    if(isNew)setTimeout(function(){try{$('#cText',b).focus();}catch(x){}},350);
+    $('#cGroup',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;
+      useNew=!!x.dataset.new;if(!useNew)f.g=x.dataset.v;
+      $$('#cGroup button',b).forEach(function(y){y.classList.toggle('on',useNew?!!y.dataset.new:y.dataset.v===f.g&&!y.dataset.new);});
+      $('#cNewG',b).classList.toggle('hidden',!useNew);if(useNew)$('#cNewG',b).focus();});
+    var dn=$('#cDone',b);if(dn)dn.addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;f.done=x.dataset.v==='1';$$('#cDone button',b).forEach(function(y){y.classList.toggle('on',y===x);});});
+    $('#cCancel',b).addEventListener('click',closeSheet);
+    if(!isNew)$('#cDel',b).addEventListener('click',function(){arm(this,'한 번 더 누르면 삭제',function(){var tt=trip();tt.checks=tt.checks.filter(function(x){return x.id!==f.id;});save();closeSheet();renderCheck();toast('항목을 삭제했어요');});});
+    $('#cSave',b).addEventListener('click',function(){
+      f.text=$('#cText',b).value.trim();if(!f.text){toast('내용을 입력해 주세요');$('#cText',b).focus();return;}
+      var tt=trip();
+      if(useNew){var ng=$('#cNewG',b).value.trim();if(!ng){toast('새 그룹 이름을 입력해 주세요');return;}if(tt.checkGroups.indexOf(ng)<0)tt.checkGroups.push(ng);f.g=ng;}
+      var i=-1;tt.checks.forEach(function(x,k){if(x.id===f.id)i=k;});
+      if(i>=0)tt.checks[i]=f;else tt.checks.push(f);
+      save();closeSheet();renderCheck();toast(isNew?'항목을 추가했어요':'저장했어요');
+    });
+  });
+}
+function ckNewGroupSheet(){
+  var html='<div class="fld"><label for="gName">그룹 이름</label><input class="inp" id="gName" placeholder="예: 환전·결제, 출국 전날, 기념품"></div>'+
+    '<div class="btnrow"><button class="btn pri" id="gSave">만들기</button><button class="btn" id="gCancel">취소</button></div>';
+  openSheet('그룹 추가',html,function(b){
+    setTimeout(function(){try{$('#gName',b).focus();}catch(x){}},350);
+    $('#gCancel',b).addEventListener('click',closeSheet);
+    $('#gSave',b).addEventListener('click',function(){var v=$('#gName',b).value.trim(),t=trip();
+      if(!v){toast('그룹 이름을 입력해 주세요');return;}if(t.checkGroups.indexOf(v)>=0){toast('같은 이름의 그룹이 있어요');return;}
+      t.checkGroups.push(v);save();closeSheet();renderCheck(t.checkGroups.length-1);toast('"'+v+'" 그룹을 만들었어요');});
+  });
+}
+function ckGroupSheet(gi){
+  var t=trip(),g=t.checkGroups[gi];if(g==null)return;
+  var n=t.checks.filter(function(c){return c.g===g;}).length;
+  var html='<div class="fld"><label for="gName">그룹 이름</label><div style="display:flex;gap:8px"><input class="inp" id="gName" value="'+esc(g)+'"><button class="btn pri" style="flex:none;width:72px;height:44px" id="gRen">변경</button></div></div>'+
+    '<div class="btnrow"><button class="btn" id="gUp"'+(gi===0?' disabled style="opacity:.4"':'')+'>위로 이동</button><button class="btn" id="gDown"'+(gi===t.checkGroups.length-1?' disabled style="opacity:.4"':'')+'>아래로 이동</button></div>'+
+    '<div class="btnrow" style="margin-top:8px"><button class="btn" id="gReset">체크 모두 해제</button></div>'+
+    '<div class="btnrow" style="margin-top:8px"><button class="btn dng" style="flex:1" id="gDel">그룹 삭제'+(n?' (항목 '+n+'개 포함)':'')+'</button></div>'+
+    '<div class="hint">체크 모두 해제는 다음 여행에 같은 목록을 다시 쓸 때 편해요.</div>';
+  openSheet('그룹 관리',html,function(b){
+    function move(d){var tt=trip(),a=tt.checkGroups,j=gi+d;if(j<0||j>=a.length)return;var x=a[gi];a[gi]=a[j];a[j]=x;save();closeSheet();renderCheck();}
+    $('#gUp',b).addEventListener('click',function(){move(-1);});
+    $('#gDown',b).addEventListener('click',function(){move(1);});
+    $('#gRen',b).addEventListener('click',function(){var v=$('#gName',b).value.trim(),tt=trip();
+      if(!v){toast('그룹 이름을 입력해 주세요');return;}if(v!==g&&tt.checkGroups.indexOf(v)>=0){toast('같은 이름의 그룹이 있어요');return;}
+      tt.checkGroups[gi]=v;tt.checks.forEach(function(c){if(c.g===g)c.g=v;});save();closeSheet();renderCheck();toast('그룹 이름을 바꿨어요');});
+    $('#gReset',b).addEventListener('click',function(){var tt=trip();tt.checks.forEach(function(c){if(c.g===g)c.done=false;});save();closeSheet();renderCheck();toast('체크를 모두 해제했어요');});
+    $('#gDel',b).addEventListener('click',function(){arm(this,'한 번 더 누르면 삭제',function(){var tt=trip();tt.checkGroups.splice(gi,1);tt.checks=tt.checks.filter(function(c){return c.g!==g;});if(!tt.checkGroups.length)tt.checkGroups=['준비물'];save();closeSheet();renderCheck();toast('그룹을 삭제했어요');});});
+  });
 }
 
 /* ---------- Overview / Map ---------- */
@@ -1212,11 +1345,13 @@ function gotoCard(id){
 /* ---------- Pages ---------- */
 function showPage(p){
   page=p;
-  $('#tabPlan').classList.toggle('on',p==='plan');$('#tabOv').classList.toggle('on',p==='ov');$('#tabBudget').classList.toggle('on',p==='budget');
+  $('#tabPlan').classList.toggle('on',p==='plan');$('#tabOv').classList.toggle('on',p==='ov');$('#tabBudget').classList.toggle('on',p==='budget');$('#tabCheck').classList.toggle('on',p==='check');
+  $('#pageCheck').classList.toggle('hidden',p!=='check');$('#dayTabs').classList.toggle('hidden',p==='check');
   $('#pagePlan').classList.toggle('hidden',p!=='plan');$('#pageOv').classList.toggle('hidden',p!=='ov');$('#pageBudget').classList.toggle('hidden',p!=='budget');
   $('#bottomBar').classList.toggle('hidden',p==='ov');$('#app').classList.toggle('ov',p==='ov');
-  $('#addItemBtn').textContent=p==='budget'?'+ 지출 추가':'+ 일정 추가';
+  $('#addItemBtn').textContent=p==='budget'?'+ 지출 추가':p==='check'?'+ 항목 추가':'+ 일정 추가';
   if(p==='budget')renderBudget();
+  if(p==='check')renderCheck();
   var pt=$('.pagetabs'),y=pt.getBoundingClientRect().top+window.scrollY-$('.appbar').offsetHeight;
   if(window.scrollY>y)window.scrollTo(0,y);
   if(p==='ov'){
@@ -1233,6 +1368,7 @@ function renderOvPlaceholder(){ovPts=[];renderOvInfo();}
 $('#tabPlan').addEventListener('click',function(){if(page!=='plan'){showPage('plan');var s=document.getElementById('day-'+selDay);if(s){spyLock=Date.now()+600;s.scrollIntoView({block:'start'});}}});
 $('#tabOv').addEventListener('click',function(){if(page!=='ov'){ovIdx=0;showPage('ov');}});
 $('#tabBudget').addEventListener('click',function(){if(page!=='budget')showPage('budget');});
+$('#tabCheck').addEventListener('click',function(){if(page!=='check')showPage('check');});
 
 /* ---------- Alarm ---------- */
 var actx=null;
@@ -1292,10 +1428,10 @@ $('#helpBtn').addEventListener('click',helpSheet);
 $('#tripBtn').addEventListener('click',tripListSheet);
 $('#newTripBtn').addEventListener('click',function(){tripSheet(null);});
 $('#camBtn').addEventListener('click',function(){$('#bgInput').click();});
-$('#addItemBtn').addEventListener('click',function(){if(page==='budget')expSheet(null,selDay);else itemSheet(null,selDay);});
+$('#addItemBtn').addEventListener('click',function(){if(page==='budget')expSheet(null,selDay);else if(page==='check')ckItemSheet(null,0);else itemSheet(null,selDay);});
 $('#settingsBtn').addEventListener('click',settingsSheet);
 
-function renderAll(){renderTop();renderDayTabs();renderPlan();if(page==='ov')renderOverview();if(page==='budget')renderBudget();}
+function renderAll(){renderTop();renderDayTabs();renderPlan();if(page==='ov')renderOverview();if(page==='budget')renderBudget();if(page==='check')renderCheck();}
 renderAll();
 setupPWA();
 checkAlarms();
