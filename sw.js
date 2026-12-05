@@ -1,5 +1,5 @@
-// J플래너 service worker: 앱 파일을 캐시해 오프라인에서도 열리게 합니다.
-const CACHE = 'jplanner-v1';
+// UNKNOWN 플래너 service worker: 앱 파일을 캐시해 오프라인에서도 열리게 합니다.
+const CACHE = 'jplanner-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

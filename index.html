@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>J플래너</title>
+<title>UNKNOWN 플래너</title>
 <meta name="theme-color" content="#1b4b7a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="J플래너">
+<meta name="apple-mobile-web-app-title" content="UNKNOWN 플래너">
 <link rel="manifest" id="manifestLink" href="manifest.json">
 <link rel="apple-touch-icon" id="appleIcon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -536,7 +536,7 @@ function renderTop(){
   else{dd.textContent='여행 종료';dd.classList.add('end');}
   var bg=LS.get(BGKEY+t.id,null),h=$('#hero');
   if(bg){h.style.backgroundImage='url("'+bg+'")';h.classList.add('photo');}else{h.style.backgroundImage='';h.classList.remove('photo');}
-  document.title='J플래너 · '+t.title;
+  document.title='UNKNOWN 플래너 · '+t.title;
 }
 
 /* ---------- Day tabs ---------- */
@@ -716,7 +716,7 @@ function vevent(it,t){
   return L;
 }
 function icsWrap(events,name){
-  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JPlanner//KO','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsEsc(name||'J플래너')];
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JPlanner//KO','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsEsc(name||'UNKNOWN 플래너')];
   events.forEach(function(e){L=L.concat(e);});L.push('END:VCALENDAR');
   return L.map(fold).join('\r\n')+'\r\n';
 }
@@ -747,7 +747,7 @@ function itemSheet(it,day){
     '<div class="fld"><label for="fUrl">구글맵 링크 (선택)</label><input class="inp" id="fUrl" inputmode="url" placeholder="https://maps.app.goo.gl/..." value="'+esc(f.mapUrl)+'"></div>'+
     '<div class="fld"><span class="lb">이동 방법 (이 장소까지)</span><div class="chips" id="fMove">'+MOVES.map(function(m){return '<button type="button" data-v="'+m+'" class="'+(f.move===m?'on':'')+'">'+m+'</button>';}).join('')+'</div></div>'+
     '<div class="fld"><span class="lb">첨부파일 (PDF·사진)</span><label class="filebtn">+ 파일 선택<input type="file" id="fFiles" multiple accept="application/pdf,image/*"></label><div class="filelist" id="fList"></div></div>'+
-    '<div class="fld"><label for="fAlarm">알람 시간</label><input class="inp" type="time" id="fAlarm" value="'+esc(f.alarm)+'"><div class="hint">알람은 J플래너가 열려 있을 때만 울려요. 확실하게 받으려면 카드의 [캘린더]로 휴대폰 캘린더에 추가하세요.</div></div>'+
+    '<div class="fld"><label for="fAlarm">알람 시간</label><input class="inp" type="time" id="fAlarm" value="'+esc(f.alarm)+'"><div class="hint">알람은 UNKNOWN 플래너가 열려 있을 때만 울려요. 확실하게 받으려면 카드의 [캘린더]로 휴대폰 캘린더에 추가하세요.</div></div>'+
     '<div class="fld"><label for="fMemo">메모</label><textarea class="inp" id="fMemo" placeholder="예약 번호, 팁 등">'+esc(f.memo)+'</textarea></div>'+
     '<div class="btnrow"><button class="btn pri" id="fSave">저장</button>'+(isNew?'':'<button class="btn dng" id="fDel">삭제</button>')+'<button class="btn" id="fCancel">취소</button></div>';
   openSheet(isNew?'일정 추가':'일정 편집',html,function(b){
@@ -920,7 +920,7 @@ function settingsSheet(){
     '<button class="setrow" id="sBg"><span>배경 사진 변경</span><span class="go">선택</span></button>'+
     (LS.get(BGKEY+t.id,null)?'<button class="setrow" id="sBgDel"><span>기본 배경으로 되돌리기</span><span class="go">초기화</span></button>':'')+
     '<button class="setrow" id="sEditTrip"><span>기간·도시 편집</span><span class="go">열기</span></button></div>'+
-    '<div class="setgrp"><h4>알림</h4><button class="setrow" id="sNoti"><span>브라우저 알림 권한<br><small>'+permTxt+'</small></span><span class="go">요청</span></button><div class="setrow"><small>알람은 J플래너가 열려 있을 때만 동작해요 (15초마다 확인). 휴대폰 잠금 상태에서도 받으려면 캘린더(.ics)로 내보내세요.</small></div></div>'+
+    '<div class="setgrp"><h4>알림</h4><button class="setrow" id="sNoti"><span>브라우저 알림 권한<br><small>'+permTxt+'</small></span><span class="go">요청</span></button><div class="setrow"><small>알람은 UNKNOWN 플래너가 열려 있을 때만 동작해요 (15초마다 확인). 휴대폰 잠금 상태에서도 받으려면 캘린더(.ics)로 내보내세요.</small></div></div>'+
     '<div class="setgrp"><h4>가계부</h4><button class="setrow" id="sBudget"><span>통화·환율·예산 설정<br><small>'+(t.cur?'1 '+t.cur+' = '+(t.rate?numFmt(t.rate)+'원':'환율 미입력'):'현지 통화 미설정')+(t.budget?' · 예산 '+won(t.budget):'')+'</small></span><span class="go">설정</span></button>'+
     '<button class="setrow" id="sCsv"><span>가계부 CSV 내보내기<br><small>엑셀·구글 시트에서 열 수 있어요</small></span><span class="go">내보내기</span></button></div>'+
     '<div class="setgrp"><h4>도움말</h4><button class="setrow" id="sHelp"><span>사용법<br><small>기능 소개와 사용 순서</small></span><span class="go">보기</span></button></div>'+
@@ -975,7 +975,7 @@ $('#importInput').addEventListener('change',function(e){
       if(!save()){state=JSON.parse(prev);return;}
       if(j.bgs)Object.keys(j.bgs).forEach(function(id){LS.set(BGKEY+id,j.bgs[id]);});
       closeSheet();switchTrip(state.activeId,true);toast('여행 '+state.trips.length+'개를 불러왔어요');
-    }catch(err){toast('J플래너 백업 파일이 아니에요');}
+    }catch(err){toast('UNKNOWN 플래너 백업 파일이 아니에요');}
   };
   r.onerror=function(){toast('파일을 읽지 못했어요');};
   r.readAsText(file);
@@ -988,7 +988,7 @@ $('#bgInput').addEventListener('change',function(e){
   }).catch(function(){toast('사진을 읽지 못했어요');});
 });
 function helpSheet(){
-  var html='<div class="help-hero"><b>J플래너</b><p>여행 일정을 하루 단위로 정리하고, 지도 위에서 동선을 따라가 보는 여행 플래너예요. 모든 데이터는 이 기기 브라우저에만 저장돼요.</p></div>'+
+  var html='<div class="help-hero"><b>UNKNOWN 플래너</b><p>여행 일정을 하루 단위로 정리하고, 지도 위에서 동선을 따라가 보는 여행 플래너예요. 모든 데이터는 이 기기 브라우저에만 저장돼요.</p></div>'+
     '<div class="fgrid">'+
     '<div class="fcard"><div class="e">🗓️</div><b>일정</b><p>날짜별 카드로 정리하고 시간순으로 자동 정렬</p></div>'+
     '<div class="fcard"><div class="e">🗺️</div><b>오버뷰</b><p>지도 위 번호 핀과 실제 도로 경로, 캐릭터 이동</p></div>'+
@@ -1328,7 +1328,7 @@ function processUpdateText(txt){
 function updateFromClipboard(){
   if(navigator.clipboard&&navigator.clipboard.readText){
     navigator.clipboard.readText().then(function(t){
-      if(!processUpdateText(t))pasteSheet('클립보드에 J플래너 JSON이 없어요. Claude가 준 JSON 코드 블록의 복사 버튼을 누른 뒤 다시 시도하거나, 아래에 붙여넣어 주세요.');
+      if(!processUpdateText(t))pasteSheet('클립보드에 UNKNOWN 플래너 JSON이 없어요. Claude가 준 JSON 코드 블록의 복사 버튼을 누른 뒤 다시 시도하거나, 아래에 붙여넣어 주세요.');
     }).catch(function(){pasteSheet('클립보드를 읽지 못했어요. 아래 칸을 길게 눌러 붙여넣어 주세요.');});
   }else pasteSheet('이 브라우저는 클립보드 바로 읽기를 지원하지 않아요. 아래 칸에 붙여넣어 주세요.');
 }
@@ -1339,12 +1339,12 @@ function pasteSheet(msg){
   openSheet('업데이트',html,function(b){
     $('#uX',b).addEventListener('click',closeSheet);
     $('#uFile',b).addEventListener('click',function(){$('#updFile').click();});
-    $('#uGo',b).addEventListener('click',function(){if(!processUpdateText($('#uText',b).value))toast('J플래너 JSON 형식이 아니에요');});
+    $('#uGo',b).addEventListener('click',function(){if(!processUpdateText($('#uText',b).value))toast('UNKNOWN 플래너 JSON 형식이 아니에요');});
   });
 }
 $('#updFile').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  var r=new FileReader();r.onload=function(){if(!processUpdateText(r.result))toast('J플래너 JSON 형식이 아니에요');};r.readAsText(f);
+  var r=new FileReader();r.onload=function(){if(!processUpdateText(r.result))toast('UNKNOWN 플래너 JSON 형식이 아니에요');};r.readAsText(f);
 });
 function undoUpdate(){
   var u=LS.get('jplanner.undo',null);if(!u||!u.data||!Array.isArray(u.data.trips)){toast('되돌릴 기록이 없어요');return;}
@@ -1610,7 +1610,7 @@ function setupPWA(){
     var i180=icon(180),i192=icon(192),i512=icon(512);
     $('#appleIcon').href=i180;
     var start=location.href.split('#')[0];
-    var man={name:'J플래너',short_name:'J플래너',description:'여행 일정 플래너',start_url:start,scope:start.replace(/[^/]*$/,''),display:'standalone',background_color:'#f6f8fa',theme_color:'#1b4b7a',lang:'ko',
+    var man={name:'UNKNOWN 플래너',short_name:'UNKNOWN 플래너',description:'여행 일정 플래너',start_url:start,scope:start.replace(/[^/]*$/,''),display:'standalone',background_color:'#f6f8fa',theme_color:'#1b4b7a',lang:'ko',
       icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
     $('#manifestLink').href='data:application/manifest+json;charset=utf-8,'+encodeURIComponent(JSON.stringify(man));
   }catch(e){}
