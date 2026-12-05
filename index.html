@@ -295,6 +295,16 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
 .upr ul{margin:4px 0 0;padding-left:18px;font-size:13px;color:#43505d}
 .upr li{margin:2px 0}
 
+.daynav{display:flex;gap:8px;margin:4px 0 10px}
+.daynav button{flex:1;height:44px;border-radius:12px;background:#fff;border:1px solid var(--line);font-weight:800;color:var(--navy);font-size:14px}
+.daynav button:disabled{opacity:.35}
+.viewchips{display:flex;gap:6px;flex:none}
+.viewchips button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:#43505d}
+.viewchips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+#list.slide-l{animation:slideL .22s ease}#list.slide-r{animation:slideR .22s ease}
+@keyframes slideL{from{opacity:.3;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes slideR{from{opacity:.3;transform:translateX(-24px)}to{opacity:1;transform:none}}
+
 /* Toast & alarm */
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -336,7 +346,7 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
   <main id="pagePlan" class="wrap">
     <div class="sec-h"><h2>항공편</h2><button class="link-btn" id="addFlightTop">+ 항공편 추가</button></div>
     <div id="flights"></div>
-    <div class="sec-h"><h2>예약 서류함</h2><small id="docCount"></small></div>
+    <div class="sec-h" id="docHead"><h2>예약 서류함</h2><small id="docCount"></small></div>
     <div class="card docs" id="docs"></div>
     <div id="list"></div>
   </main>
@@ -504,7 +514,7 @@ function cityFor(t,i,len){var c=t.cities.length;if(!c)return '';return t.cities[
 function sortItems(a){return a.slice().sort(function(x,y){if(x.day!==y.day)return x.day<y.day?-1:1;var tx=x.time||'99:99',ty=y.time||'99:99';return tx<ty?-1:tx>ty?1:0;});}
 
 /* ---------- UI state ---------- */
-var page='plan', selDay=null, spyLock=0;
+var page='plan', selDay=null, spyLock=0, viewMode=LS.get('jplanner.view','scroll')==='page'?'page':'scroll';
 function defaultDay(t){var days=tripDays(t),today=ymd(new Date());return days.indexOf(today)>=0?today:days[0];}
 selDay=defaultDay(trip());
 
@@ -553,6 +563,7 @@ function centerChip(smooth){
 $('#dayTabs').addEventListener('click',function(e){
   var c=e.target.closest('.chip');if(!c)return;
   var d=c.dataset.day;setSel(d,true);
+  if(page==='plan'&&viewMode==='page'){planGoDay(d,0);return;}
   if(page==='plan'||page==='budget'){
     var sec=document.getElementById((page==='plan'?'day-':'bday-')+d);
     if(sec){spyLock=Date.now()+900;var tgt=sec.querySelector('.item')?sec:sec;tgt.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -581,24 +592,41 @@ function cardHTML(it){
     '<div class="acts"><button class="pri" data-act="dir">길찾기</button><button data-act="map">지도보기</button><button data-act="ics">캘린더</button><button data-act="exp">지출</button><button data-act="docs">첨부파일'+(nd?' '+nd:'')+'</button><button data-act="edit">편집</button><button class="del" data-act="del">삭제</button></div>'+
     '</div></article>';
 }
-function renderPlan(){
-  var t=trip();
-  $('#flights').innerHTML=t.flights.length?t.flights.map(flightHTML).join(''):'<button class="add-flight" id="addFlightEmpty">+ 항공편 추가</button>';
-  var docs=allDocs(t);
+function renderPlan(dir){
+  var t=trip(),pg=viewMode==='page',allDays=tripDays(t);
+  if(allDays.indexOf(selDay)<0)selDay=allDays[0];
+  var fl=pg?t.flights.filter(function(f){return f.date===selDay;}):t.flights;
+  $('#flights').innerHTML=fl.length?fl.map(flightHTML).join(''):(pg?'':'<button class="add-flight" id="addFlightEmpty">+ 항공편 추가</button>');
+  var docs=allDocs(t);if(pg)docs=docs.filter(function(x){return x.it.day===selDay;});
   $('#docCount').textContent=docs.length?docs.length+'개':'';
+  $('#docHead').classList.toggle('hidden',pg&&!docs.length);$('#docs').classList.toggle('hidden',pg&&!docs.length);
   $('#docs').innerHTML=docs.length?docs.map(function(x,i){
     return '<button class="doc" data-doc="'+x.it.id+'|'+x.k+'"><span class="ty '+(isPdf(x.doc)?'pdf">PDF':'img">IMG')+'</span><span class="tx"><div class="nm">'+esc(x.doc.name||'파일')+'</div><div class="mt">'+esc(md(x.it.day))+' · '+esc(x.it.name)+'</div></span><span style="color:var(--sub)">›</span></button>';
   }).join(''):'<div class="docs-empty">일정에 첨부한 예약 확인서·티켓(PDF, 사진)이 여기에 모여요.</div>';
-  var days=tripDays(t),items=sortItems(t.items),h='';
+  var days=allDays,items=sortItems(t.items),h='';
   days.forEach(function(d,i){
+    if(pg&&d!==selDay)return;
     var its=items.filter(function(x){return x.day===d;}),city=cityFor(t,i,days.length);
     h+='<section class="day" id="day-'+d+'" data-day="'+d+'"><div class="dayhead"><span class="dn">DAY '+(i+1)+'</span><span>'+md(d)+' ('+dow(d)+')</span>'+(city?'<span class="dc">'+esc(city)+'</span>':'')+'</div>'+
-      (its.length?its.map(cardHTML).join(''):'<div class="empty">아직 일정이 없어요<button data-add="'+d+'">+ 이 날 일정 추가</button></div>')+'</section>';
+      (its.length?its.map(cardHTML).join(''):'<div class="empty">아직 일정이 없어요<button data-add="'+d+'">+ 이 날 일정 추가</button></div>')+
+      (pg?'<div class="daynav"><button data-nav="-1"'+(i===0?' disabled':'')+'>‹ 이전 날</button><button data-nav="1"'+(i===days.length-1?' disabled':'')+'>다음 날 ›</button></div>':'')+'</section>';
   });
   var out=items.filter(function(x){return days.indexOf(x.day)<0;});
-  if(out.length)h+='<section class="day" id="day-out"><div class="dayhead"><span class="dn" style="background:#7d8b99">기간 밖</span><span>여행 기간을 벗어난 일정</span></div>'+out.map(cardHTML).join('')+'</section>';
-  $('#list').innerHTML=h;
+  if(out.length&&!pg)h+='<section class="day" id="day-out"><div class="dayhead"><span class="dn" style="background:#7d8b99">기간 밖</span><span>여행 기간을 벗어난 일정</span></div>'+out.map(cardHTML).join('')+'</section>';
+  var L=$('#list');L.innerHTML=h;
+  L.classList.remove('slide-l','slide-r');if(pg&&dir){void L.offsetWidth;L.classList.add(dir>0?'slide-l':'slide-r');}
 }
+function planGoDay(d,dir){
+  setSel(d,true);renderPlan(dir);
+  var pt=$('.pagetabs'),y=pt.getBoundingClientRect().top+window.scrollY-$('.appbar').offsetHeight;
+  if(window.scrollY>y)window.scrollTo(0,y);
+}
+function planStep(n){var days=tripDays(trip()),i=days.indexOf(selDay)+n;if(i<0||i>=days.length)return;planGoDay(days[i],n);}
+(function(){var sx=0,sy=0,st=0;var L=$('#list');
+  L.addEventListener('touchstart',function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();},{passive:true});
+  L.addEventListener('touchend',function(e){if(viewMode!=='page'||page!=='plan')return;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Date.now()-st<600&&Math.abs(dx)>70&&Math.abs(dy)<45)planStep(dx<0?1:-1);},{passive:true});
+})();
 $('#pagePlan').addEventListener('click',function(e){
   var b;
   if((b=e.target.closest('[data-act]'))){
@@ -613,6 +641,7 @@ $('#pagePlan').addEventListener('click',function(e){
     else if(act==='del')arm(b,'한 번 더',function(){delItem(id);});
     return;
   }
+  if((b=e.target.closest('[data-nav]'))){planStep(+b.dataset.nav);return;}
   if((b=e.target.closest('[data-add]'))){itemSheet(null,b.dataset.add);return;}
   if((b=e.target.closest('[data-flight]'))){flightSheet(trip().flights.filter(function(f){return f.id===b.dataset.flight;})[0]);return;}
   if(e.target.closest('#addFlightEmpty')||e.target.closest('#addFlightTop')){flightSheet(null);return;}
@@ -633,7 +662,7 @@ function arm(btn,label,fn){
 /* scroll spy */
 window.addEventListener('scroll',function(){
   $('#dayTabs').classList.toggle('stuck',$('#dayTabs').getBoundingClientRect().top<=$('.appbar').offsetHeight+1);
-  if(page==='ov'||page==='check'||Date.now()<spyLock)return;
+  if(page==='ov'||page==='check'||(page==='plan'&&viewMode==='page')||Date.now()<spyLock)return;
   var lim=$('.appbar').offsetHeight+$('#dayTabs').offsetHeight+20,cur=null,sel=page==='plan'?'#list .day[data-day]':'#blist .day[data-day]';
   $$(sel).forEach(function(s){if(s.getBoundingClientRect().top<=lim)cur=s.dataset.day;});
   if(!cur){var f=$(sel);cur=f?f.dataset.day:null;}
@@ -894,6 +923,7 @@ function settingsSheet(){
     '<div class="setgrp"><h4>알림</h4><button class="setrow" id="sNoti"><span>브라우저 알림 권한<br><small>'+permTxt+'</small></span><span class="go">요청</span></button><div class="setrow"><small>알람은 J플래너가 열려 있을 때만 동작해요 (15초마다 확인). 휴대폰 잠금 상태에서도 받으려면 캘린더(.ics)로 내보내세요.</small></div></div>'+
     '<div class="setgrp"><h4>가계부</h4><button class="setrow" id="sBudget"><span>통화·환율·예산 설정<br><small>'+(t.cur?'1 '+t.cur+' = '+(t.rate?numFmt(t.rate)+'원':'환율 미입력'):'현지 통화 미설정')+(t.budget?' · 예산 '+won(t.budget):'')+'</small></span><span class="go">설정</span></button>'+
     '<button class="setrow" id="sCsv"><span>가계부 CSV 내보내기<br><small>엑셀·구글 시트에서 열 수 있어요</small></span><span class="go">내보내기</span></button></div>'+
+    '<div class="setgrp"><h4>화면</h4><div class="setrow"><span>일정 표시 방법<br><small id="vmHint">'+(viewMode==='page'?'날짜를 누르면 그날 일정만 보여요':'모든 날짜를 이어서 스크롤해요')+'</small></span><span class="viewchips" id="vmChips"><button data-v="scroll" class="'+(viewMode==='scroll'?'on':'')+'">스크롤</button><button data-v="page" class="'+(viewMode==='page'?'on':'')+'">페이지</button></span></div></div>'+
     '<div class="setgrp"><h4>업데이트</h4><button class="setrow" id="sUpd"><span>클립보드의 JSON 적용<br><small>Claude가 준 JSON을 복사한 뒤 누르세요</small></span><span class="go">업데이트</span></button>'+
     '<button class="setrow" id="sPaste"><span>직접 붙여넣기·파일로 업데이트</span><span class="go">열기</span></button>'+
     (LS.get('jplanner.undo',null)?'<button class="setrow" id="sUndo"><span>마지막 업데이트 되돌리기<br><small>'+(function(){var u=LS.get('jplanner.undo',null);var d=new Date(u.at);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' 업데이트 이전 상태로';})()+'</small></span><span class="go">되돌리기</span></button>':'')+'</div>'+
@@ -914,6 +944,10 @@ function settingsSheet(){
     });
     $('#sIcs',b).addEventListener('click',function(){var t=trip();if(!t.items.length){toast('내보낼 일정이 없어요');return;}download(fileSafe(t.title)+'.ics','text/calendar;charset=utf-8',icsWrap(sortItems(t.items).map(function(it){return vevent(it,t);}),t.title));toast('캘린더 파일을 만들었어요');});
     $('#sBudget',b).addEventListener('click',budgetSetSheet);
+    $('#vmChips',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;viewMode=x.dataset.v;LS.set('jplanner.view',viewMode);
+      $$('#vmChips button',b).forEach(function(y){y.classList.toggle('on',y===x);});
+      $('#vmHint',b).textContent=viewMode==='page'?'날짜를 누르면 그날 일정만 보여요':'모든 날짜를 이어서 스크롤해요';
+      renderPlan();toast(viewMode==='page'?'페이지 방식으로 바꿨어요':'스크롤 방식으로 바꿨어요');});
     $('#sUpd',b).addEventListener('click',updateFromClipboard);
     $('#sPaste',b).addEventListener('click',function(){pasteSheet('');});
     var su=$('#sUndo',b);if(su)su.addEventListener('click',function(){arm(this.querySelector('.go'),'한 번 더',undoUpdate);});
@@ -1495,7 +1529,7 @@ function ovNow(){
 }
 function gotoCard(id){
   var it=findItem(id);if(!it)return;
-  showPage('plan');setSel(it.day,false);
+  showPage('plan');setSel(it.day,false);if(viewMode==='page')renderPlan();
   setTimeout(function(){var el=document.getElementById('it-'+id);if(!el)return;spyLock=Date.now()+900;el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');setTimeout(function(){el.classList.remove('flash');},1800);},60);
 }
 
@@ -1522,7 +1556,7 @@ function showPage(p){
   }else stopAnim();
 }
 function renderOvPlaceholder(){ovPts=[];renderOvInfo();}
-$('#tabPlan').addEventListener('click',function(){if(page!=='plan'){showPage('plan');var s=document.getElementById('day-'+selDay);if(s){spyLock=Date.now()+600;s.scrollIntoView({block:'start'});}}});
+$('#tabPlan').addEventListener('click',function(){if(page!=='plan'){showPage('plan');if(viewMode==='page'){renderPlan();return;}var s=document.getElementById('day-'+selDay);if(s){spyLock=Date.now()+600;s.scrollIntoView({block:'start'});}}});
 $('#tabOv').addEventListener('click',function(){if(page!=='ov'){ovIdx=0;showPage('ov');}});
 $('#tabBudget').addEventListener('click',function(){if(page!=='budget')showPage('budget');});
 $('#tabCheck').addEventListener('click',function(){if(page!=='check')showPage('check');});
