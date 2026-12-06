@@ -1015,7 +1015,7 @@ function settingsSheet(){
     '<div class="setgrp"><h4>도움말</h4><button class="setrow" id="sHelp"><span>사용법<br><small>기능 소개와 사용 순서</small></span><span class="go">보기</span></button></div>'+
     '<div class="setgrp"><h4>화면</h4><div class="setrow"><span>일정 표시 방법<br><small id="vmHint">'+(viewMode==='page'?'날짜를 누르면 그날 일정만 보여요':'모든 날짜를 이어서 스크롤해요')+'</small></span><span class="viewchips" id="vmChips"><button data-v="scroll" class="'+(viewMode==='scroll'?'on':'')+'">스크롤</button><button data-v="page" class="'+(viewMode==='page'?'on':'')+'">페이지</button></span></div>'+
     '<div class="setrow"><span>테마<br><small>시스템은 폰 다크 모드를 따라가요</small></span><span class="viewchips" id="thChips">'+[['system','시스템'],['light','라이트'],['dark','다크']].map(function(x){return '<button data-v="'+x[0]+'" class="'+(themePref===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</span></div></div>'+
-    '<div class="setgrp"><h4>업데이트</h4><button class="setrow" id="sUpd"><span>클립보드의 JSON 적용<br><small>Claude가 준 JSON을 복사한 뒤 누르세요</small></span><span class="go">업데이트</span></button>'+
+    '<div class="setgrp"><h4>Claude와 주고받기</h4><button class="setrow" id="sSend"><span>Claude에게 보내기<br><small>지금 여행의 최신 내용을 안내문과 함께 복사해요. 채팅에 붙여넣으세요</small></span><span class="go">복사</span></button><button class="setrow" id="sUpd"><span>클립보드의 JSON 적용<br><small>Claude가 준 JSON을 복사한 뒤 누르세요</small></span><span class="go">업데이트</span></button>'+
     '<button class="setrow" id="sPaste"><span>직접 붙여넣기·파일로 업데이트</span><span class="go">열기</span></button>'+
     (LS.get('jplanner.undo',null)?'<button class="setrow" id="sUndo"><span>마지막 업데이트 되돌리기<br><small>'+(function(){var u=LS.get('jplanner.undo',null);var d=new Date(u.at);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' 업데이트 이전 상태로';})()+'</small></span><span class="go">되돌리기</span></button>':'')+'</div>'+
     '<div class="setgrp"><h4>데이터</h4><button class="setrow" id="sIcs"><span>전체 일정 캘린더(.ics) 내보내기</span><span class="go">내보내기</span></button>'+
@@ -1043,6 +1043,7 @@ function settingsSheet(){
       $('#vmHint',b).textContent=viewMode==='page'?'날짜를 누르면 그날 일정만 보여요':'모든 날짜를 이어서 스크롤해요';
       renderPlan();toast(viewMode==='page'?'페이지 방식으로 바꿨어요':'스크롤 방식으로 바꿨어요');});
     $('#sUpd',b).addEventListener('click',updateFromClipboard);
+    $('#sSend',b).addEventListener('click',sendToClaude);
     $('#sPaste',b).addEventListener('click',function(){pasteSheet('');});
     var su=$('#sUndo',b);if(su)su.addEventListener('click',function(){arm(this.querySelector('.go'),'한 번 더',undoUpdate);});
     $('#sCsv',b).addEventListener('click',exportCSV);
@@ -1510,6 +1511,37 @@ function applyPlan(p){
   }
   inc.places.forEach(function(x){var y=ex.places.filter(function(y){return y.name===x.name&&y.city===x.city;})[0];if(!y){ex.places.push(x);return;}if(x.hours&&!y.hours)y.hours=x.hours;if(x.closed.length&&!(y.closed&&y.closed.length))y.closed=x.closed;});
   return ex;
+}
+function claudeSnapshot(t){
+  function strip(o,keys){var r={};keys.forEach(function(k){if(o[k]!==undefined&&o[k]!==''&&o[k]!==null&&!(Array.isArray(o[k])&&!o[k].length))r[k]=o[k];});return r;}
+  return {id:t.id,title:t.title,start:t.start,end:t.end,note:t.note,cities:t.cities,cur:t.cur||'',rate:t.rate||0,budget:t.budget||0,
+    flights:t.flights.map(function(f){return {id:f.id,date:f.date,no:f.no,from:f.from,to:f.to};}),
+    items:sortItems(t.items).map(function(i){var r=strip(i,['id','day','time','cat','name','place','mapUrl','memo','move','alarm','lat','lng','placeId']);if(i.userDocs&&i.userDocs.length)r.attachments=i.userDocs.map(function(d){return d.name;});return r;}),
+    places:t.places.map(function(p){return strip(p,['id','name','city','kind','place','mapUrl','memo','price','reserve','must','visited','lat','lng']);}),
+    expenses:sortExp(t.expenses).map(function(e){return strip(e,['id','pre','day','time','cat','name','amount','local','pay','memo']);}),
+    checkGroups:t.checkGroups,
+    checks:t.checks.map(function(c){return {group:c.g,text:c.text,done:c.done};})};
+}
+function sendToClaude(){
+  var t=trip(),now=new Date();
+  var stamp=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+' '+pad(now.getHours())+':'+pad(now.getMinutes());
+  var txt='아래는 UNKNOWN 플래너 앱의 "'+t.title+'" 현재 데이터야 ('+stamp+' 기준). 앱에서 직접 고친 내용이 반영된 최신본이니, 이전 대화 내용과 다르면 이 데이터를 기준으로 해 줘.\n\n'+
+    '수정한 결과를 줄 때 규칙:\n'+
+    '- 이 JSON과 같은 형식으로, ```json 코드 블록 하나로만 줘.\n'+
+    '- 여행 id("'+t.id+'")와 각 항목의 id는 그대로 유지해 줘. 새 항목은 id를 비워도 돼.\n'+
+    '- items(일정)는 통째로 교체되니까, 바꾸지 않은 일정도 빠짐없이 모두 넣어 줘. attachments는 앱에 붙인 파일 이름일 뿐이니 그대로 두면 돼.\n'+
+    '- places(맛집 후보), expenses(지출), checks(체크리스트)는 기존 것에 더해지는 방식이라 새로 추가할 것만 넣어도 돼. 지우거나 고칠 게 있으면 따로 말로 알려 줘.\n'+
+    '- 장소에는 가능하면 lat/lng를 넣어 줘.\n\n'+
+    '```json\n'+JSON.stringify(claudeSnapshot(t),null,1)+'\n```';
+  function fallback(){
+    openSheet('Claude에게 보내기','<div class="note" style="margin:0 0 12px">자동 복사가 안 돼서 아래 내용을 길게 눌러 모두 선택한 뒤 복사해 주세요.</div><textarea class="inp" id="sendTxt" readonly style="min-height:260px;font-family:ui-monospace,Menlo,monospace;font-size:12px">'+esc(txt)+'</textarea><div class="btnrow" style="margin-top:10px"><button class="btn pri" id="sendSel">전체 선택</button><button class="btn" id="sendX">닫기</button></div>',function(b){
+      $('#sendX',b).addEventListener('click',closeSheet);
+      $('#sendSel',b).addEventListener('click',function(){var a=$('#sendTxt',b);a.focus();a.select();try{a.setSelectionRange(0,a.value.length);}catch(e){}try{if(document.execCommand('copy'))toast('복사했어요');}catch(e){}});
+    });
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){closeSheet();toast('복사했어요. 여행 계획 채팅에 붙여넣으세요 ('+Math.round(txt.length/100)/10+'천 자)');},fallback);
+  }else fallback();
 }
 function processUpdateText(txt){
   var j=extractJSON(txt),list=incomingTrips(j);
