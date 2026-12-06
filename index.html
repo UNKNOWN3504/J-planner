@@ -1517,7 +1517,7 @@ function claudeSnapshot(t){
   return {id:t.id,title:t.title,start:t.start,end:t.end,note:t.note,cities:t.cities,cur:t.cur||'',rate:t.rate||0,budget:t.budget||0,
     flights:t.flights.map(function(f){return {id:f.id,date:f.date,no:f.no,from:f.from,to:f.to};}),
     items:sortItems(t.items).map(function(i){var r=strip(i,['id','day','time','cat','name','place','mapUrl','memo','move','alarm','lat','lng','placeId']);if(i.userDocs&&i.userDocs.length)r.attachments=i.userDocs.map(function(d){return d.name;});return r;}),
-    places:t.places.map(function(p){return strip(p,['id','name','city','kind','place','mapUrl','memo','price','reserve','must','visited','lat','lng']);}),
+    places:t.places.map(function(p){return strip(p,['id','name','city','kind','place','mapUrl','memo','price','hours','closed','reserve','must','visited','lat','lng']);}),
     expenses:sortExp(t.expenses).map(function(e){return strip(e,['id','pre','day','time','cat','name','amount','local','pay','memo']);}),
     checkGroups:t.checkGroups,
     checks:t.checks.map(function(c){return {group:c.g,text:c.text,done:c.done};})};
