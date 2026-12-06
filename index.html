@@ -367,6 +367,16 @@ html[data-theme=dark] .plf .row button.on{color:#fff}
 html[data-theme=dark] .badge.rs{background:#3a2320;color:#f08a72}
 html[data-theme=dark] .badge.sc{background:#1d3a30;color:#7fd3b0}
 
+.undobar{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,30px);z-index:121;width:calc(100% - 28px);max-width:452px;background:rgba(28,39,51,.96);color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s}
+.undobar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.undobar span{flex:1;min-width:0}
+.undobar button{background:var(--orange);color:#fff;font-weight:800;border-radius:10px;padding:8px 12px;font-size:13px;flex:none}
+.upr .cnt{font-weight:800;font-size:13px;color:var(--navy);margin:4px 0}
+.upr .sub{font-size:12px;font-weight:800;color:var(--sub);margin-top:8px}
+.bkrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.bkrow .tx{flex:1;min-width:0;font-size:14px;font-weight:700}
+.bkrow small{display:block;color:var(--sub);font-weight:500;font-size:12px}
+
 /* Toast & alarm */
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -445,6 +455,7 @@ html[data-theme=dark] .badge.sc{background:#1d3a30;color:#7fd3b0}
   <div class="sb" id="sheetBody"></div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="undobar" id="undoBar"><span id="undoMsg">업데이트했어요</span><button id="undoBtn">되돌리기</button></div>
 <div class="alarmpop" id="alarmPop"></div>
 <input type="file" id="bgInput" accept="image/*" class="hidden">
 <input type="file" id="importInput" accept="application/json,.json" class="hidden">
@@ -1017,7 +1028,7 @@ function settingsSheet(){
     '<div class="setrow"><span>테마<br><small>시스템은 폰 다크 모드를 따라가요</small></span><span class="viewchips" id="thChips">'+[['system','시스템'],['light','라이트'],['dark','다크']].map(function(x){return '<button data-v="'+x[0]+'" class="'+(themePref===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</span></div></div>'+
     '<div class="setgrp"><h4>Claude와 주고받기</h4><button class="setrow" id="sSend"><span>Claude에게 보내기<br><small>지금 여행의 최신 내용을 안내문과 함께 복사해요. 채팅에 붙여넣으세요</small></span><span class="go">복사</span></button><button class="setrow" id="sUpd"><span>클립보드의 JSON 적용<br><small>Claude가 준 JSON을 복사한 뒤 누르세요</small></span><span class="go">업데이트</span></button>'+
     '<button class="setrow" id="sPaste"><span>직접 붙여넣기·파일로 업데이트</span><span class="go">열기</span></button>'+
-    (LS.get('jplanner.undo',null)?'<button class="setrow" id="sUndo"><span>마지막 업데이트 되돌리기<br><small>'+(function(){var u=LS.get('jplanner.undo',null);var d=new Date(u.at);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' 업데이트 이전 상태로';})()+'</small></span><span class="go">되돌리기</span></button>':'')+'</div>'+
+    '<button class="setrow" id="sUndo"><span>가져오기 되돌리기<br><small>'+(function(){var n=getBackups().length;return n?'자동 백업 '+n+'개 (최근 5개까지 보관)':'아직 가져오기 백업이 없어요';})()+'</small></span><span class="go">열기</span></button></div>'+
     '<div class="setgrp"><h4>데이터</h4><button class="setrow" id="sIcs"><span>전체 일정 캘린더(.ics) 내보내기</span><span class="go">내보내기</span></button>'+
     '<button class="setrow" id="sExport"><span>JSON 백업 내보내기<br><small>모든 여행 + 배경 사진</small></span><span class="go">내보내기</span></button>'+
     '<button class="setrow" id="sImport"><span>JSON 불러오기<br><small>현재 데이터를 백업 파일로 바꿔요</small></span><span class="go">불러오기</span></button>'+
@@ -1045,7 +1056,7 @@ function settingsSheet(){
     $('#sUpd',b).addEventListener('click',updateFromClipboard);
     $('#sSend',b).addEventListener('click',sendToClaude);
     $('#sPaste',b).addEventListener('click',function(){pasteSheet('');});
-    var su=$('#sUndo',b);if(su)su.addEventListener('click',function(){arm(this.querySelector('.go'),'한 번 더',undoUpdate);});
+    $('#sUndo',b).addEventListener('click',backupSheet);
     $('#sCsv',b).addEventListener('click',exportCSV);
     $('#sExport',b).addEventListener('click',function(){var bgs={};state.trips.forEach(function(t){var g=LS.get(BGKEY+t.id,null);if(g)bgs[t.id]=g;});download('jplanner-backup-'+ymd(new Date()).replace(/-/g,'')+'.json','application/json',JSON.stringify({app:'jplanner',version:1,exportedAt:new Date().toISOString(),data:state,bgs:bgs}));toast('백업 파일을 만들었어요');});
     $('#sImport',b).addEventListener('click',function(){$('#importInput').click();});
@@ -1443,7 +1454,10 @@ function findMatch(raw){
   return t||null;
 }
 function planOf(raw){
-  var inc=normTrip(raw),ex=findMatch(raw),p={raw:raw,inc:inc,ex:ex,lines:[]};
+  var ex=findMatch(raw);
+  var inc=normTrip(ex||!Array.isArray(raw.items)?raw:Object.assign({},raw,{items:raw.items.filter(function(i){return !(i&&i.deleted===true);})}));
+  var p={raw:raw,inc:inc,ex:ex,lines:[]};
+  p.nCheck=0;p.nExp=0;p.nPlace=0;
   if(!ex){
     p.lines.push(md(inc.start)+' – '+md(inc.end)+' · 일정 '+inc.items.length+'개 · 항공편 '+inc.flights.length+'개');
     if(inc.checks.length)p.lines.push('체크리스트 '+inc.checks.length+'개');
@@ -1452,31 +1466,55 @@ function planOf(raw){
   }
   if(raw.title&&inc.title!==ex.title)p.lines.push('제목: '+ex.title+' → '+inc.title);
   if((validYmd(raw.start)&&raw.start!==ex.start)||(validYmd(raw.end)&&raw.end!==ex.end))p.lines.push('기간: '+md(ex.start)+'–'+md(ex.end)+' → '+md(validYmd(raw.start)?raw.start:ex.start)+'–'+md(validYmd(raw.end)?raw.end:ex.end));
-  if(Array.isArray(raw.items)){
-    var key=function(i){return i.day+'|'+i.name;},ok={},nk={};
-    ex.items.forEach(function(i){ok[key(i)]=i;});inc.items.forEach(function(i){nk[key(i)]=i;});
-    var add=inc.items.filter(function(i){return !ok[key(i)];}),del=ex.items.filter(function(i){return !nk[key(i)];});
-    var chg=inc.items.filter(function(i){var o=ok[key(i)];return o&&(o.time!==i.time||o.place!==i.place||o.memo!==i.memo||o.move!==i.move||o.cat!==i.cat||o.alarm!==i.alarm);});
-    p.lines.push('일정: '+ex.items.length+'개 → '+inc.items.length+'개');
-    var nm=function(a){return a.slice(0,4).map(function(i){return mdShort(i.day)+' '+i.name;}).join(', ')+(a.length>4?' 외 '+(a.length-4)+'개':'');};
-    if(add.length)p.lines.push('추가 '+add.length+': '+nm(add));
-    if(del.length)p.lines.push('삭제 '+del.length+': '+nm(del));
-    if(chg.length)p.lines.push('수정 '+chg.length+': '+nm(chg));
-  }
-  if(Array.isArray(raw.flights))p.lines.push('항공편: '+ex.flights.length+'개 → '+inc.flights.length+'개');
+  p.ops=itemOps(ex,raw);
+  if(Array.isArray(raw.flights)){var fk=function(a){return JSON.stringify(a.map(function(f){return [f.date,f.no,f.from,f.to];}));};if(fk(ex.flights)!==fk(inc.flights))p.lines.push('항공편: '+ex.flights.length+'개 → '+inc.flights.length+'개 (항공편은 목록 전체로 바뀌어요)');}
   if(Array.isArray(raw.cities)&&raw.cities.join()!==ex.cities.join())p.lines.push('도시: '+(inc.cities.join(', ')||'없음'));
-  var nc=inc.checks.filter(function(c){return !ex.checks.some(function(x){return x.g===c.g&&x.text===c.text;});}).length;
-  if(nc)p.lines.push('체크리스트 +'+nc+'개 추가 (기존 항목·체크 상태 유지)');
-  var ne=inc.expenses.filter(function(e){return !ex.expenses.some(function(x){return x.id===e.id||(x.day===e.day&&x.name===e.name&&x.amount===e.amount);});}).length;
-  if(ne)p.lines.push('지출 +'+ne+'건 추가 (기존 기록 유지)');
-  var np=inc.places.filter(function(x){return !ex.places.some(function(y){return y.name===x.name&&y.city===x.city;});}).length;
-  if(np)p.lines.push('맛집 후보 +'+np+'곳 추가 (기존 후보 유지)');
+  p.nCheck=(Array.isArray(raw.checks)&&raw.checks.length)?inc.checks.filter(function(c){return !ex.checks.some(function(x){return x.g===c.g&&x.text===c.text;});}).length:0;
+  p.nExp=inc.expenses.filter(function(e){return !ex.expenses.some(function(x){return x.id===e.id||(x.day===e.day&&x.name===e.name&&x.amount===e.amount);});}).length;
+  p.nPlace=inc.places.filter(function(x){return !ex.places.some(function(y){return y.name===x.name&&y.city===x.city;});}).length;
   var nh=inc.places.filter(function(x){var y=ex.places.filter(function(y){return y.name===x.name&&y.city===x.city;})[0];return y&&((x.hours&&!y.hours)||(x.closed.length&&!(y.closed&&y.closed.length)));}).length;
   if(nh)p.lines.push('기존 맛집 '+nh+'곳에 영업시간·휴무일 채움');
   if((raw.cur!==undefined&&inc.cur!==ex.cur)||(raw.rate!==undefined&&inc.rate!==ex.rate)||(raw.budget!==undefined&&inc.budget!==ex.budget))p.lines.push('통화·환율·예산 변경');
-  if(!p.lines.length)p.lines.push('바뀌는 내용이 없어요');
   return p;
 }
+/* id 기준 일정 병합: 미리 계산만 하고 데이터는 건드리지 않음 */
+var ITEM_STR=['time','name','place','mapUrl','memo','move','alarm','placeId'];
+function normItemPatch(r){
+  var pt={};
+  Object.keys(r).forEach(function(k){
+    var v=r[k];
+    if(k==='day'){if(validYmd(v))pt.day=v;}
+    else if(k==='cat'){if(v==='')pt.cat='기타';else if(CATS[v])pt.cat=v;}
+    else if(k==='lat'||k==='lng'){if(v===''||v===null)pt[k]=null;else{var n=Number(v);if(isFinite(n))pt[k]=n;}}
+    else if(ITEM_STR.indexOf(k)>=0){if(v===null)v='';if(typeof v==='string'||typeof v==='number')pt[k]=String(v);}
+  });
+  if(pt.place!==undefined&&!('lat' in pt)&&!('lng' in pt)){pt._placeChanged=true;}
+  return pt;
+}
+function itemOps(ex,raw){
+  var ops={mods:[],adds:[],dels:[],ignored:0,sent:Array.isArray(raw.items)};
+  if(!ops.sent)return ops;
+  var byId={};ex.items.forEach(function(i){byId[i.id]=i;});
+  raw.items.forEach(function(r){
+    if(!r||typeof r!=='object')return;
+    var id=r.id==null?'':String(r.id).trim();
+    if(r.deleted===true){if(id&&byId[id])ops.dels.push(byId[id]);else ops.ignored++;return;}
+    if(id){
+      var o=byId[id];if(!o){ops.ignored++;return;}
+      var pt=normItemPatch(r),changed=[];
+      Object.keys(pt).forEach(function(k){if(k==='_placeChanged')return;if(o[k]!==pt[k])changed.push(k);});
+      if(pt._placeChanged&&pt.place===o.place)delete pt._placeChanged;
+      if(changed.length)ops.mods.push({o:o,pt:pt,changed:changed});
+      return;
+    }
+    var it=normTrip({start:ex.start,end:ex.end,items:[r]}).items[0];
+    it.id=uid();it.userDocs=[];if(!validYmd(r.day))it.day=ex.start;
+    ops.adds.push(it);
+  });
+  return ops;
+}
+var FIELD_KO={day:'날짜',time:'시간',cat:'분류',name:'이름',place:'장소',mapUrl:'링크',memo:'메모',move:'이동',alarm:'알람',lat:'좌표',lng:'좌표',placeId:'맛집 연결'};
+function itemLabel(i){return mdShort(i.day)+(i.time?' '+i.time:'')+' '+(i.name||'(이름 없음)');}
 function applyPlan(p){
   var raw=p.raw,inc=p.inc,ex=p.ex;
   if(!ex){
@@ -1489,17 +1527,16 @@ function applyPlan(p){
   if(raw.note!==undefined)ex.note=inc.note;
   if(Array.isArray(raw.cities))ex.cities=inc.cities;
   if(Array.isArray(raw.flights))ex.flights=inc.flights;
-  if(Array.isArray(raw.items)){
-    var old=ex.items;
-    ex.items=inc.items.map(function(it){
-      var o=old.filter(function(x){return x.id===it.id;})[0]||old.filter(function(x){return x.day===it.day&&x.name===it.name;})[0];
-      if(o){
-        if(!it.userDocs.length&&o.userDocs&&o.userDocs.length)it.userDocs=o.userDocs;
-        if(!it.placeId&&o.placeId)it.placeId=o.placeId;
-        if(!hasXY(it)&&hasXY(o)&&(it.place||'')===(o.place||'')){it.lat=o.lat;it.lng=o.lng;}
-      }
-      return it;
+  var ops=p.ops;
+  if(ops&&ops.sent){
+    ops.mods.forEach(function(m){
+      var o=ex.items.filter(function(x){return x.id===m.o.id;})[0];if(!o)return;
+      Object.keys(m.pt).forEach(function(k){if(k!=='_placeChanged')o[k]=m.pt[k];});
+      if(m.pt._placeChanged){o.lat=null;o.lng=null;}
     });
+    var delIds=ops.dels.map(function(d){return d.id;});
+    ex.items=ex.items.filter(function(x){return delIds.indexOf(x.id)<0;});
+    ops.adds.forEach(function(a){ex.items.push(a);});
   }
   if(raw.cur!==undefined)ex.cur=inc.cur;
   if(raw.rate!==undefined)ex.rate=inc.rate;
@@ -1529,7 +1566,7 @@ function sendToClaude(){
     '수정한 결과를 줄 때 규칙:\n'+
     '- 이 JSON과 같은 형식으로, ```json 코드 블록 하나로만 줘.\n'+
     '- 여행 id("'+t.id+'")와 각 항목의 id는 그대로 유지해 줘. 새 항목은 id를 비워도 돼.\n'+
-    '- items(일정)는 통째로 교체되니까, 바꾸지 않은 일정도 빠짐없이 모두 넣어 줘. attachments는 앱에 붙인 파일 이름일 뿐이니 그대로 두면 돼.\n'+
+    '- items는 id 기준으로 합쳐지니까 바꾸거나 새로 넣을 일정만 넣어 줘. 기존 일정은 id를 그대로 쓰고 바꿀 필드만 넣으면 되고, 필드를 지우려면 "" 값, 일정을 지우려면 "deleted": true를 넣어 줘. 새 일정은 id를 비워 둬. attachments는 앱에 붙인 파일 이름일 뿐이라 가져오기로 바뀌지 않아.\n'+
     '- places(맛집 후보), expenses(지출), checks(체크리스트)는 기존 것에 더해지는 방식이라 새로 추가할 것만 넣어도 돼. 지우거나 고칠 게 있으면 따로 말로 알려 줘.\n'+
     '- 장소에는 가능하면 lat/lng를 넣어 줘.\n\n'+
     '```json\n'+JSON.stringify(claudeSnapshot(t),null,1)+'\n```';
@@ -1547,23 +1584,36 @@ function processUpdateText(txt){
   var j=extractJSON(txt),list=incomingTrips(j);
   if(!list||!list.length)return false;
   var plans=list.map(planOf);
+  function lis(a){return '<ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';}
   var html=plans.map(function(p){
-    return '<div class="upr"><span class="tag '+(p.ex?'up">업데이트':'new">새 여행')+'</span><b>'+esc(p.ex?p.ex.title:p.inc.title)+'</b><ul>'+p.lines.map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul></div>';
+    var h='<div class="upr"><span class="tag '+(p.ex?'up">업데이트':'new">새 여행')+'</span><b>'+esc(p.ex?p.ex.title:p.inc.title)+'</b>';
+    if(p.ex){
+      var o=p.ops;
+      h+='<div class="cnt">일정 수정 '+o.mods.length+' · 추가 '+o.adds.length+' · 삭제 '+o.dels.length+' · 무시 '+o.ignored+'</div>';
+      h+='<div class="cnt">맛집 추가 '+p.nPlace+' · 지출 추가 '+p.nExp+' · 체크리스트 추가 '+p.nCheck+'</div>';
+      if(o.mods.length)h+='<div class="sub">수정되는 일정</div>'+lis(o.mods.map(function(m){var after=Object.assign({},m.o,m.pt);var f=[];m.changed.forEach(function(k){var n=FIELD_KO[k]||k;if(f.indexOf(n)<0)f.push(n);});return itemLabel(after)+' ('+f.join(', ')+')';}));
+      if(o.adds.length)h+='<div class="sub">추가되는 일정</div>'+lis(o.adds.map(itemLabel));
+      if(o.dels.length)h+='<div class="sub">삭제되는 일정</div>'+lis(o.dels.map(itemLabel));
+      if(o.ignored)h+='<div class="hint">앱에 없는 id 또는 지울 대상을 찾지 못한 일정 '+o.ignored+'개는 무시해요</div>';
+      if(p.lines.length)h+='<div class="sub">그 밖의 변경</div>'+lis(p.lines);
+    }else h+=lis(p.lines);
+    return h+'</div>';
   }).join('')+
-  (plans.some(function(p){return p.ex&&Array.isArray(p.raw.items);})?'<div class="hint" style="margin-bottom:12px">앱에서 직접 적은 지출·체크리스트·첨부파일은 유지돼요. 일정 목록은 JSON 내용으로 바뀌므로, 앱에서만 고친 일정은 덮어써져요. 설정에서 되돌릴 수 있어요.</div>':'')+
+  '<div class="hint" style="margin-bottom:12px">보낸 목록에 없는 일정은 지우지 않아요. 지출·체크리스트·맛집·첨부파일은 그대로 유지되고, 적용 직전 상태가 자동으로 백업돼요.</div>'+
   '<div class="btnrow"><button class="btn pri" id="uApply">적용</button><button class="btn" id="uCancel">취소</button></div>';
   openSheet('업데이트 확인',html,function(b){
     $('#uCancel',b).addEventListener('click',closeSheet);
     $('#uApply',b).addEventListener('click',function(){
       var before=JSON.stringify(state);
-      var undoOk=LS.set('jplanner.undo',{at:Date.now(),data:JSON.parse(before)});
+      var undoOk=pushBackup(plans);
       var touched=plans.map(applyPlan);
       state.trips=state.trips.map(normTrip);
+      finishBackup(undoOk,plans.filter(function(p){return !p.ex;}).map(function(p){return p.inc.id;}));
       var first=state.trips.filter(function(t){return t.id===touched[0].id;})[0]||state.trips[0];
       state.activeId=first.id;
-      if(!save()){state=JSON.parse(before);toast('저장 공간이 부족해 적용하지 못했어요');return;}
+      if(!save()){state=JSON.parse(before);if(undoOk)LS.set(BKKEY,getBackups().filter(function(x){return x.at!==undoOk.at;}));toast('저장 공간이 부족해 적용하지 못했어요');return;}
       closeSheet();selDay=defaultDay(first);ovIdx=0;renderAll();
-      toast('업데이트했어요'+(undoOk?'':' (되돌리기 백업은 공간 부족으로 생략)'));
+      if(undoOk)showUndoBar('업데이트했어요');else toast('업데이트했어요 (저장 공간이 부족해 백업은 생략)');
       state.trips.forEach(function(t){t.items.forEach(function(it){if(!hasXY(it)&&(it.place||it.name))geocode(t.id,it.id);});});
     });
   });
@@ -1590,12 +1640,48 @@ $('#updFile').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   var r=new FileReader();r.onload=function(){if(!processUpdateText(r.result))toast('UNKNOWN 플래너 JSON 형식이 아니에요');};r.readAsText(f);
 });
-function undoUpdate(){
-  var u=LS.get('jplanner.undo',null);if(!u||!u.data||!Array.isArray(u.data.trips)){toast('되돌릴 기록이 없어요');return;}
-  state={trips:u.data.trips.map(normTrip),activeId:u.data.activeId};
-  if(!state.trips.some(function(t){return t.id===state.activeId;}))state.activeId=state.trips[0].id;
-  save();LS.del('jplanner.undo');closeSheet();switchTrip(state.activeId,true);toast('업데이트 이전으로 되돌렸어요');
+/* 가져오기 백업 (최근 5개) */
+var BKKEY='jplanner.backups';
+function getBackups(){var a=LS.get(BKKEY,[]);return Array.isArray(a)?a:[];}
+function pushBackup(plans){
+  var e={at:Date.now(),activeId:state.activeId,
+    trips:plans.filter(function(p){return p.ex;}).map(function(p){return JSON.parse(JSON.stringify(p.ex));}),
+    added:[],label:plans.map(function(p){return p.ex?p.ex.title:p.inc.title;}).join(', ')};
+  var a=getBackups();a.unshift(e);a=a.slice(0,5);
+  while(a.length){if(LS.set(BKKEY,a))return e;a.pop();}
+  return null;
 }
+function finishBackup(e,touched){
+  /* 새로 추가된 여행 id를 기록해서 되돌리기 때 제거 */
+  if(!e)return;var a=getBackups();
+  for(var i=0;i<a.length;i++)if(a[i].at===e.at){a[i].added=touched;break;}
+  LS.set(BKKEY,a);
+}
+function restoreBackup(at){
+  var a=getBackups(),idx=-1;a.forEach(function(x,i){if(x.at===at)idx=i;});if(idx<0){toast('백업을 찾지 못했어요');return;}
+  var e=a[idx];
+  (e.added||[]).forEach(function(id){state.trips=state.trips.filter(function(t){return t.id!==id;});});
+  e.trips.forEach(function(bt){var t=normTrip(bt),i=-1;state.trips.forEach(function(x,k){if(x.id===t.id)i=k;});if(i>=0)state.trips[i]=t;else state.trips.push(t);});
+  if(!state.trips.length){var s0=sample();state.trips=[s0];}
+  state.activeId=state.trips.some(function(t){return t.id===e.activeId;})?e.activeId:state.trips[0].id;
+  if(!save())return;
+  LS.set(BKKEY,a.slice(idx+1));
+  hideUndoBar();closeSheet();switchTrip(state.activeId,true);toast('가져오기 이전으로 되돌렸어요');
+}
+function backupSheet(){
+  var a=getBackups();
+  var html=a.length?a.map(function(e,i){var d=new Date(e.at);return '<div class="bkrow"><div class="tx">'+(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' 가져오기 직전<small>'+esc(e.label||'')+(i===0?' · 가장 최근':'')+'</small></div><button class="btn" style="flex:none;width:auto;padding:0 14px;height:38px" data-bk="'+e.at+'">되돌리기</button></div>';}).join('')+
+    '<div class="hint" style="margin-top:10px">되돌리면 그 시점 이후의 가져오기 백업은 함께 정리돼요. 그 여행에서 이후에 앱으로 고친 내용도 그 시점으로 돌아가요.</div>'
+    :'<div class="docs-empty" style="padding:4px 0">아직 가져오기 백업이 없어요. [업데이트]로 JSON을 적용할 때마다 직전 상태가 자동으로 저장돼요.</div>';
+  openSheet('가져오기 되돌리기',html,function(b){
+    b.addEventListener('click',function(ev){var x=ev.target.closest('[data-bk]');if(!x)return;arm(x,'한 번 더',function(){restoreBackup(+x.dataset.bk);});});
+  });
+}
+var undoT,undoAt=0;
+function showUndoBar(msg){var a=getBackups();if(!a.length){toast(msg);return;}undoAt=a[0].at;$('#undoMsg').textContent=msg;$('#undoBar').classList.add('show');clearTimeout(undoT);undoT=setTimeout(hideUndoBar,10000);}
+function hideUndoBar(){$('#undoBar').classList.remove('show');}
+$('#undoBtn').addEventListener('click',function(){if(undoAt)restoreBackup(undoAt);});
+LS.del('jplanner.undo');
 
 /* ---------- Overview / Map ---------- */
 var CARTO_KEY='cb1_5lgn_1_536a9b0cfb17af5be04fbdd8';
