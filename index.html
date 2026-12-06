@@ -345,6 +345,10 @@ html[data-theme=dark] .leaflet-control-attribution a{color:#9cc4ee}
 html[data-theme=dark] .setrow{color:var(--text)}
 html[data-theme=dark] .amt-inp,html[data-theme=dark] .inp{color:var(--text)}
 
+.dayhead .dn.pre{background:var(--gold);color:#2a1f08}
+.dcol.pre i{background:var(--gold)}
+html[data-theme=dark] .dcol.pre i{background:#b08a3e}
+
 /* Toast & alarm */
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -462,7 +466,7 @@ var CATS={
 };
 var CAT_NAMES=Object.keys(CATS);
 var MOVES=['도보','지하철','버스','트램','기차','택시','항공','자전거'];
-var EXP={'식비':{e:'🍽️',c:'#d9724a'},'카페':{e:'☕',c:'#a0714f'},'교통':{e:'🚇',c:'#3f7cb0'},'숙박':{e:'🛏️',c:'#7a5cb0'},'관광':{e:'🎟️',c:'#2f9a7a'},'쇼핑':{e:'🛍️',c:'#d4567e'},'기타':{e:'💳',c:'#5b6b7a'}};
+var EXP={'식비':{e:'🍽️',c:'#d9724a'},'카페':{e:'☕',c:'#a0714f'},'교통':{e:'🚇',c:'#3f7cb0'},'숙박':{e:'🛏️',c:'#7a5cb0'},'관광':{e:'🎟️',c:'#2f9a7a'},'쇼핑':{e:'🛍️',c:'#d4567e'},'여행용품':{e:'🧳',c:'#c9902f'},'기타':{e:'💳',c:'#5b6b7a'}};
 var EXP_NAMES=Object.keys(EXP);
 var PAYS=['카드','현금','교통카드','기타'];
 var CAT2EXP={'식당':'식비','카페':'카페','숙소':'숙박','명소':'관광','쇼핑':'쇼핑','이동':'교통','항공':'교통','기타':'기타'};
@@ -530,7 +534,7 @@ function normTrip(t){
   out.rate=Number(t.rate)>0?Number(t.rate):0;
   out.budget=Number(t.budget)>0?Number(t.budget):0;
   out.expenses=(Array.isArray(t.expenses)?t.expenses:[]).filter(function(e){return e&&typeof e==='object';}).map(function(e){
-    return {id:e.id||uid(),day:validYmd(e.day)?e.day:out.start,time:String(e.time||''),cat:EXP[e.cat]?e.cat:'기타',name:String(e.name||''),amount:Math.abs(Number(e.amount))||0,local:!!e.local,pay:String(e.pay||''),memo:String(e.memo||'')};
+    var pre=!!e.pre;return {id:e.id||uid(),pre:pre,day:validYmd(e.day)?e.day:(pre?'':out.start),time:String(e.time||''),cat:EXP[e.cat]?e.cat:'기타',name:String(e.name||''),amount:Math.abs(Number(e.amount))||0,local:!!e.local,pay:String(e.pay||''),memo:String(e.memo||'')};
   });
   out.flights=out.flights.filter(function(f){return f&&typeof f==='object';}).map(function(f){
     return {id:f.id||uid(),date:String(f.date||''),no:String(f.no||''),from:Object.assign({code:'',city:'',time:''},f.from||{}),to:Object.assign({code:'',city:'',time:''},f.to||{})};
@@ -1060,18 +1064,19 @@ function helpSheet(){
 }
 
 /* ---------- Budget ---------- */
-function sortExp(a){return a.slice().sort(function(x,y){if(x.day!==y.day)return x.day<y.day?-1:1;var tx=x.time||'99:99',ty=y.time||'99:99';return tx<ty?-1:tx>ty?1:0;});}
+function sortExp(a){return a.slice().sort(function(x,y){if(!!x.pre!==!!y.pre)return x.pre?-1:1;if(x.day!==y.day)return x.day<y.day?-1:1;var tx=x.time||'99:99',ty=y.time||'99:99';return tx<ty?-1:tx>ty?1:0;});}
 function expRow(e,t){
   var c=EXP[e.cat]||EXP['기타'],k=expKRW(e,t);
-  return '<button class="exp" data-exp="'+e.id+'"><span class="ic" style="background:'+c.c+'22">'+c.e+'</span><span class="tx"><div class="nm">'+esc(e.name||e.cat)+'</div><div class="mt">'+esc(e.cat)+(e.pay?' · '+esc(e.pay):'')+(e.time?' · '+esc(e.time):'')+(e.memo?' · '+esc(e.memo):'')+'</div></span>'+
+  return '<button class="exp" data-exp="'+e.id+'"><span class="ic" style="background:'+c.c+'22">'+c.e+'</span><span class="tx"><div class="nm">'+esc(e.name||e.cat)+'</div><div class="mt">'+(e.pre&&e.day?esc(mdShort(e.day))+' 구입 · ':'')+esc(e.cat)+(e.pay?' · '+esc(e.pay):'')+(e.time?' · '+esc(e.time):'')+(e.memo?' · '+esc(e.memo):'')+'</div></span>'+
     '<span class="am">'+(e.local?esc(expLabel(e,t))+'<small>'+(k!=null?'≈ '+won(k):'환율 미입력')+'</small>':won(e.amount))+'</span></button>';
 }
 function renderBudget(){
   var t=trip(),days=tripDays(t),ex=sortExp(t.expenses);
-  var tot=0,loc=0,unconv=0,byCat={},byDay={};
-  ex.forEach(function(e){var k=expKRW(e,t);if(e.local)loc+=e.amount;if(k==null){unconv++;return;}tot+=k;byCat[e.cat]=(byCat[e.cat]||0)+k;byDay[e.day]=(byDay[e.day]||0)+k;});
+  var tot=0,loc=0,unconv=0,byCat={},byDay={},preTot=0;
+  ex.forEach(function(e){var k=expKRW(e,t);if(e.local)loc+=e.amount;if(k==null){unconv++;return;}tot+=k;byCat[e.cat]=(byCat[e.cat]||0)+k;if(e.pre)preTot+=k;else byDay[e.day]=(byDay[e.day]||0)+k;});
+  var preList=ex.filter(function(e){return e.pre;});
   var h='<div class="card bsum"><div class="lb2">총 지출'+(ex.length?' · '+ex.length+'건':'')+'</div><div class="big">'+won(tot)+'</div>'+
-    '<div class="sm">'+(t.cur&&loc?t.cur+' '+numFmt(loc)+' 현지 결제 포함 · ':'')+'하루 평균 '+won(days.length?tot/days.length:0)+'</div>';
+    '<div class="sm">'+(t.cur&&loc?t.cur+' '+numFmt(loc)+' 현지 결제 포함 · ':'')+(preTot?'출발 전 준비 '+won(preTot)+' · ':'')+'여행 중 하루 평균 '+won(days.length?(tot-preTot)/days.length:0)+'</div>';
   if(t.budget){var pct=tot/t.budget*100,left=t.budget-tot;
     h+='<div class="bbar"><i class="'+(pct>100?'over':'')+'" style="width:'+Math.min(100,pct)+'%"></i></div><div class="sm">예산 '+won(t.budget)+' 중 '+Math.round(pct)+'% 사용 · '+(left>=0?'남은 금액 <b style="color:var(--navy)">'+won(left)+'</b>':'<b style="color:#c9443a">'+won(-left)+' 초과</b>')+'</div>';}
   h+=(t.cur?'<span class="rate">'+(t.rate?'1 '+t.cur+' = '+numFmt(t.rate)+'원':t.cur+' 환율 미입력')+'</span>':'')+
@@ -1080,17 +1085,19 @@ function renderBudget(){
   if(tot>0){
     var cats=EXP_NAMES.filter(function(c){return byCat[c];}).sort(function(a,b){return byCat[b]-byCat[a];}),mx=byCat[cats[0]];
     h+='<div class="sec-h"><h2>항목별</h2></div><div class="card">'+cats.map(function(c){return '<div class="catrow"><span class="nm">'+EXP[c].e+' '+c+'</span><span class="bar"><i style="width:'+(byCat[c]/mx*100)+'%;background:'+EXP[c].c+'"></i></span><span class="p">'+Math.round(byCat[c]/tot*100)+'%</span><span class="v">'+won(byCat[c])+'</span></div>';}).join('')+'</div>';
-    var dm=0;days.forEach(function(d){dm=Math.max(dm,byDay[d]||0);});
-    h+='<div class="sec-h"><h2>날짜별</h2></div><div class="card dchart">'+days.map(function(d){var v=byDay[d]||0;return '<div class="dcol'+(d===selDay?' on':'')+'" data-bday="'+d+'"><b>'+(v?(v>=10000?Math.round(v/1000)/10+'만':Math.round(v).toLocaleString('ko-KR')):'')+'</b><i style="height:'+(dm?Math.max(2,v/dm*80):2)+'px"></i><span>'+mdShort(d)+'</span></div>';}).join('')+'</div>';
+    var dm=preTot;days.forEach(function(d){dm=Math.max(dm,byDay[d]||0);});
+    var fmtV=function(v){return v?(v>=10000?Math.round(v/1000)/10+'만':Math.round(v).toLocaleString('ko-KR')):'';};
+    h+='<div class="sec-h"><h2>날짜별</h2></div><div class="card dchart">'+(preTot?'<div class="dcol pre" data-bday="pre"><b>'+fmtV(preTot)+'</b><i style="height:'+Math.max(2,preTot/dm*80)+'px"></i><span>준비</span></div>':'')+days.map(function(d){var v=byDay[d]||0;return '<div class="dcol'+(d===selDay?' on':'')+'" data-bday="'+d+'"><b>'+(v?(v>=10000?Math.round(v/1000)/10+'만':Math.round(v).toLocaleString('ko-KR')):'')+'</b><i style="height:'+(dm?Math.max(2,v/dm*80):2)+'px"></i><span>'+mdShort(d)+'</span></div>';}).join('')+'</div>';
   }
   $('#bsum').innerHTML=h;
-  var L='';
+  var L='<section class="day" id="bday-pre"><div class="dayhead"><span class="dn pre">준비</span><span>출발 전 준비</span><span class="tot">'+(preTot?won(preTot):'')+'</span></div>'+
+    (preList.length?'<div class="card explist">'+preList.map(function(e){return expRow(e,t);}).join('')+'</div><button class="add-flight" data-badd="pre" style="margin-bottom:10px">+ 출발 전 지출 추가</button>':'<div class="empty">여행 가기 전에 산 용품, 미리 낸 숙소·투어·보험·eSIM 비용을 적어 두세요<button data-badd="pre">+ 출발 전 지출 추가</button></div>')+'</section>';
   days.forEach(function(d,i){
-    var list=ex.filter(function(e){return e.day===d;});
+    var list=ex.filter(function(e){return !e.pre&&e.day===d;});
     L+='<section class="day" id="bday-'+d+'" data-day="'+d+'"><div class="dayhead"><span class="dn">DAY '+(i+1)+'</span><span>'+md(d)+' ('+dow(d)+')</span><span class="tot">'+(byDay[d]?won(byDay[d]):'')+'</span></div>'+
       (list.length?'<div class="card explist">'+list.map(function(e){return expRow(e,t);}).join('')+'</div>':'<div class="empty">지출 기록이 없어요<button data-badd="'+d+'">+ 이 날 지출 추가</button></div>')+'</section>';
   });
-  var out=ex.filter(function(e){return days.indexOf(e.day)<0;});
+  var out=ex.filter(function(e){return !e.pre&&days.indexOf(e.day)<0;});
   if(out.length)L+='<section class="day"><div class="dayhead"><span class="dn" style="background:#7d8b99">기간 밖</span><span>여행 전후 지출</span></div><div class="card explist">'+out.map(function(e){return expRow(e,t);}).join('')+'</div></section>';
   $('#blist').innerHTML=L;
 }
@@ -1098,19 +1105,21 @@ $('#pageBudget').addEventListener('click',function(e){
   var b;
   if((b=e.target.closest('[data-exp]'))){var t=trip(),x=t.expenses.filter(function(y){return y.id===b.dataset.exp;})[0];if(x)expSheet(x);return;}
   if((b=e.target.closest('[data-badd]'))){expSheet(null,b.dataset.badd);return;}
-  if((b=e.target.closest('[data-bday]'))){var d=b.dataset.bday;setSel(d,true);var s=document.getElementById('bday-'+d);if(s){spyLock=Date.now()+900;s.scrollIntoView({behavior:'smooth',block:'start'});}return;}
+  if((b=e.target.closest('[data-bday]'))){var d=b.dataset.bday;if(d!=='pre')setSel(d,true);var s=document.getElementById('bday-'+d);if(s){spyLock=Date.now()+900;s.scrollIntoView({behavior:'smooth',block:'start'});}return;}
   if(e.target.closest('#bSet'))budgetSetSheet();
 });
 function expSheet(e,day,preset){
   var t=trip(),isNew=!e;
-  var f=e?JSON.parse(JSON.stringify(e)):Object.assign({id:uid(),day:day||selDay,time:'',cat:'식비',name:'',amount:0,local:!!t.cur,pay:'카드',memo:''},preset||{});
+  var isPre=day==='pre';
+  var f=e?JSON.parse(JSON.stringify(e)):Object.assign({id:uid(),pre:isPre,day:isPre?'':(day||selDay),time:'',cat:isPre?'여행용품':'식비',name:'',amount:0,local:isPre?false:!!t.cur,pay:'카드',memo:''},preset||{});
   if(!t.cur)f.local=false;
   var html='<div class="fld"><label for="eAmt">금액</label><input class="inp amt-inp" id="eAmt" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(f.amount?f.amount:'')+'">'+
     (t.cur?'<div class="chips" id="eCur" style="margin-top:8px"><button type="button" data-v="1" class="'+(f.local?'on':'')+'">'+esc(t.cur)+' (현지)</button><button type="button" data-v="0" class="'+(f.local?'':'on')+'">KRW (원)</button></div>':'')+
     '<div class="hint" id="eConv"></div></div>'+
+    '<div class="fld"><span class="lb">구분</span><div class="chips" id="ePre"><button type="button" data-v="1" class="'+(f.pre?'on':'')+'">출발 전 준비</button><button type="button" data-v="0" class="'+(f.pre?'':'on')+'">여행 중</button></div></div>'+
     '<div class="fld"><span class="lb">분류</span><div class="chips" id="eCat">'+EXP_NAMES.map(function(c){return '<button type="button" data-v="'+c+'" class="'+(f.cat===c?'on':'')+'">'+EXP[c].e+' '+c+'</button>';}).join('')+'</div></div>'+
     '<div class="fld"><label for="eName">항목</label><input class="inp" id="eName" placeholder="예: 점심 라멘" value="'+esc(f.name)+'"></div>'+
-    '<div class="row2c"><div class="fld"><label for="eDay">날짜</label><input class="inp" type="date" id="eDay" value="'+esc(f.day)+'"></div><div class="fld"><label for="eTime">시간 (선택)</label><input class="inp" type="time" id="eTime" value="'+esc(f.time)+'"></div></div>'+
+    '<div class="row2c"><div class="fld"><label for="eDay" id="eDayL">'+(f.pre?'구입일 (선택)':'날짜')+'</label><input class="inp" type="date" id="eDay" value="'+esc(f.day)+'"></div><div class="fld"><label for="eTime">시간 (선택)</label><input class="inp" type="time" id="eTime" value="'+esc(f.time)+'"></div></div>'+
     '<div class="fld"><span class="lb">결제 수단</span><div class="chips" id="ePay">'+PAYS.map(function(p){return '<button type="button" data-v="'+p+'" class="'+(f.pay===p?'on':'')+'">'+p+'</button>';}).join('')+'</div></div>'+
     '<div class="fld"><label for="eMemo">메모</label><input class="inp" id="eMemo" placeholder="선택" value="'+esc(f.memo)+'"></div>'+
     '<div class="btnrow"><button class="btn pri" id="eSave">저장</button>'+(isNew?'':'<button class="btn dng" id="eDel">삭제</button>')+'<button class="btn" id="eCancel">취소</button></div>';
@@ -1125,17 +1134,22 @@ function expSheet(e,day,preset){
     if(isNew)setTimeout(function(){try{$('#eAmt',b).focus();}catch(x){}},350);
     function chipGroup(id,key,toggle){var g=$('#'+id,b);if(!g)return;g.addEventListener('click',function(ev){var x=ev.target.closest('button');if(!x)return;var v=x.dataset.v;if(key==='local')v=v==='1';f[key]=(toggle&&f[key]===v)?'':v;$$('#'+id+' button',b).forEach(function(y){y.classList.toggle('on',(key==='local'?(y.dataset.v==='1')===f.local:y.dataset.v===f[key]));});conv();});}
     chipGroup('eCur','local');chipGroup('eCat','cat');chipGroup('ePay','pay',true);
+    $('#ePre',b).addEventListener('click',function(ev){var x=ev.target.closest('button');if(!x)return;f.pre=x.dataset.v==='1';
+      $$('#ePre button',b).forEach(function(y){y.classList.toggle('on',y===x);});
+      $('#eDayL',b).textContent=f.pre?'구입일 (선택)':'날짜';
+      if(!f.pre&&!$('#eDay',b).value)$('#eDay',b).value=tripDays(t).indexOf(selDay)>=0?selDay:t.start;});
     $('#eCancel',b).addEventListener('click',closeSheet);
     if(!isNew)$('#eDel',b).addEventListener('click',function(){arm(this,'한 번 더 누르면 삭제',function(){var tt=trip();tt.expenses=tt.expenses.filter(function(x){return x.id!==f.id;});save();closeSheet();renderBudget();toast('지출을 삭제했어요');});});
     $('#eSave',b).addEventListener('click',function(){
       f.amount=Math.abs(parseNum($('#eAmt',b).value));f.name=$('#eName',b).value.trim();f.day=$('#eDay',b).value;f.time=$('#eTime',b).value;f.memo=$('#eMemo',b).value.trim();
       if(!f.amount){toast('금액을 입력해 주세요');$('#eAmt',b).focus();return;}
-      if(!validYmd(f.day)){toast('날짜를 선택해 주세요');return;}
+      if(!f.pre&&!validYmd(f.day)){toast('날짜를 선택해 주세요');return;}
+      if(f.pre&&!validYmd(f.day))f.day='';
       if(!f.name)f.name=f.cat;
       var tt=trip(),i=-1;tt.expenses.forEach(function(x,k){if(x.id===f.id)i=k;});
       if(i>=0)tt.expenses[i]=f;else tt.expenses.push(f);
       if(!save()){if(i<0)tt.expenses.pop();return;}
-      closeSheet();if(tripDays(tt).indexOf(f.day)>=0)setSel(f.day,false);
+      closeSheet();if(!f.pre&&tripDays(tt).indexOf(f.day)>=0)setSel(f.day,false);
       if(page==='budget')renderBudget();
       toast(isNew?(expLabel(f,tt)+' 기록했어요'):'저장했어요');
     });
@@ -1160,8 +1174,8 @@ function budgetSetSheet(){
 function exportCSV(){
   var t=trip();if(!t.expenses.length){toast('내보낼 지출이 없어요');return;}
   function q(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
-  var rows=[['날짜','시간','분류','항목','금액','통화','원화환산','결제','메모']];
-  sortExp(t.expenses).forEach(function(e){var k=expKRW(e,t);rows.push([e.day,e.time,e.cat,e.name,e.amount,e.local?(t.cur||'현지'):'KRW',k==null?'':Math.round(k),e.pay,e.memo]);});
+  var rows=[['구분','날짜','시간','분류','항목','금액','통화','원화환산','결제','메모']];
+  sortExp(t.expenses).forEach(function(e){var k=expKRW(e,t);rows.push([e.pre?'출발 전 준비':'여행 중',e.day,e.time,e.cat,e.name,e.amount,e.local?(t.cur||'현지'):'KRW',k==null?'':Math.round(k),e.pay,e.memo]);});
   download(fileSafe(t.title)+'-가계부.csv','text/csv;charset=utf-8','﻿'+rows.map(function(r){return r.map(q).join(',');}).join('\r\n'));
   toast('CSV 파일을 만들었어요');
 }
