@@ -377,6 +377,13 @@ html[data-theme=dark] .badge.sc{background:#1d3a30;color:#7fd3b0}
 .bkrow .tx{flex:1;min-width:0;font-size:14px;font-weight:700}
 .bkrow small{display:block;color:var(--sub);font-weight:500;font-size:12px}
 
+.syncbar{position:sticky;top:calc(var(--ab) + var(--sat));z-index:58;display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fdf3e2;color:#7d5a17;font-size:13px;font-weight:700;border-bottom:1px solid #f1dfbd}
+.syncbar span{flex:1;min-width:0}
+.syncbar button{background:var(--orange);color:#fff;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:800;flex:none}
+html[data-theme=dark] .syncbar{background:#2e2717;color:#e8c98a;border-color:#4a3d1f}
+.syncdot{width:8px;height:8px;border-radius:50%;background:#2f9a7a;display:inline-block;margin-left:2px;flex:none}
+.syncdot.pending{background:var(--gold)}.syncdot.err{background:#c9443a}
+
 /* Toast & alarm */
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -396,6 +403,7 @@ html[data-theme=dark] .badge.sc{background:#1d3a30;color:#7fd3b0}
     <button class="trip-btn" id="tripBtn"><span id="tripName">여행</span><em>▼</em></button>
     <button class="plus-btn" id="newTripBtn" aria-label="새 여행">+</button>
   </header>
+  <div class="syncbar hidden" id="syncBar"><span id="syncMsg">구글 동기화를 다시 연결해 주세요</span><button id="syncGo">연결</button></div>
 
   <section class="hero" id="hero">
     <div class="dday" id="dday">D-0</div>
@@ -597,7 +605,8 @@ function load(){
   return s;
 }
 var state=load();
-function save(){var ok=LS.set(KEY,state);if(!ok)toast('저장 공간이 부족해 저장하지 못했어요. 큰 첨부파일을 지워 주세요');return ok;}
+function saveLocal(){var ok=LS.set(KEY,state);if(!ok)toast('저장 공간이 부족해 저장하지 못했어요. 큰 첨부파일을 지워 주세요');return ok;}
+function save(){var ok=saveLocal();if(ok)onLocalChange();return ok;}
 save();
 function trip(){for(var i=0;i<state.trips.length;i++)if(state.trips[i].id===state.activeId)return state.trips[i];return state.trips[0];}
 function tripDays(t){var n=Math.max(0,Math.min(90,diffDays(t.start,t.end)));var a=[];for(var i=0;i<=n;i++)a.push(addDays(t.start,i));return a;}
@@ -1016,7 +1025,7 @@ function switchTrip(id,keepPage){
 function settingsSheet(){
   var t=trip(),perm=('Notification' in window)?Notification.permission:'unsupported';
   var permTxt={granted:'허용됨',denied:'차단됨 (브라우저 설정에서 변경)',default:'요청 전',unsupported:'이 브라우저는 지원 안 함'}[perm];
-  var html='<div class="setgrp"><h4>여행</h4><div class="setrow" style="display:block"><label class="lb" for="sTitle" style="font-size:12px;color:var(--sub);display:block;margin-bottom:6px">여행 제목</label><div style="display:flex;gap:8px"><input class="inp" id="sTitle" value="'+esc(t.title)+'"><button class="btn pri" style="flex:none;width:72px;height:44px" id="sTitleSave">변경</button></div></div>'+
+  var html=syncSettingsHTML()+'<div class="setgrp"><h4>여행</h4><div class="setrow" style="display:block"><label class="lb" for="sTitle" style="font-size:12px;color:var(--sub);display:block;margin-bottom:6px">여행 제목</label><div style="display:flex;gap:8px"><input class="inp" id="sTitle" value="'+esc(t.title)+'"><button class="btn pri" style="flex:none;width:72px;height:44px" id="sTitleSave">변경</button></div></div>'+
     '<button class="setrow" id="sBg"><span>배경 사진 변경</span><span class="go">선택</span></button>'+
     (LS.get(BGKEY+t.id,null)?'<button class="setrow" id="sBgDel"><span>기본 배경으로 되돌리기</span><span class="go">초기화</span></button>':'')+
     '<button class="setrow" id="sEditTrip"><span>기간·도시 편집</span><span class="go">열기</span></button></div>'+
@@ -1038,7 +1047,7 @@ function settingsSheet(){
   openSheet('설정',html,function(b){
     $('#sTitleSave',b).addEventListener('click',function(){var v=$('#sTitle',b).value.trim();if(!v){toast('제목을 입력해 주세요');return;}trip().title=v;save();renderTop();toast('제목을 바꿨어요');});
     $('#sBg',b).addEventListener('click',function(){$('#bgInput').click();});
-    var bd=$('#sBgDel',b);if(bd)bd.addEventListener('click',function(){LS.del(BGKEY+trip().id);renderTop();closeSheet();toast('기본 배경으로 바꿨어요');});
+    var bd=$('#sBgDel',b);if(bd)bd.addEventListener('click',function(){LS.del(BGKEY+trip().id);onLocalChange();renderTop();closeSheet();toast('기본 배경으로 바꿨어요');});
     $('#sEditTrip',b).addEventListener('click',function(){tripSheet(trip());});
     $('#sNoti',b).addEventListener('click',function(){
       if(!('Notification' in window)){toast('이 브라우저는 알림을 지원하지 않아요');return;}
@@ -1048,6 +1057,7 @@ function settingsSheet(){
     $('#sIcs',b).addEventListener('click',function(){var t=trip();if(!t.items.length){toast('내보낼 일정이 없어요');return;}download(fileSafe(t.title)+'.ics','text/calendar;charset=utf-8',icsWrap(sortItems(t.items).map(function(it){return vevent(it,t);}),t.title));toast('캘린더 파일을 만들었어요');});
     $('#sBudget',b).addEventListener('click',budgetSetSheet);
     $('#sHelp',b).addEventListener('click',helpSheet);
+    wireSyncSettings(b);
     $('#thChips',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;themePref=x.dataset.v;LS.set('jplanner.theme',themePref);applyTheme();
       $$('#thChips button',b).forEach(function(y){y.classList.toggle('on',y===x);});});
     $('#vmChips',b).addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;viewMode=x.dataset.v;LS.set('jplanner.view',viewMode);
@@ -1089,6 +1099,7 @@ $('#bgInput').addEventListener('change',function(e){
   var file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
   readAsDataURL(file).then(function(d){return resizeImage(d,1200,0.78);}).then(function(d){
     if(!LS.set(BGKEY+trip().id,d)){toast('저장 공간이 부족해 사진을 저장하지 못했어요');return;}
+    onLocalChange();
     renderTop();closeSheet();toast('배경 사진을 바꿨어요');
   }).catch(function(){toast('사진을 읽지 못했어요');});
 });
@@ -1986,9 +1997,164 @@ $('#settingsBtn').addEventListener('click',settingsSheet);
 $('#logoBtn').addEventListener('click',settingsSheet);
 $('#updBtn').addEventListener('click',updateFromClipboard);
 
+/* ---------- Google Drive 동기화 ---------- */
+var GCID='997146521016-4cf1ho8agd952ecoeiitd935tbuqch7p.apps.googleusercontent.com';
+var GSCOPE='https://www.googleapis.com/auth/drive.appdata openid email';
+var SYNCKEY='jplanner.sync',TOKKEY='jplanner.gtok',DFILE='unknown-planner-data.json';
+var sync=LS.get(SYNCKEY,{})||{};
+var gTok=null,gTokExp=0,gisP=null,pushT=null,syncBusy=false,syncErr='';
+(function(){var t=LS.get(TOKKEY,null);if(t&&t.t&&t.exp>Date.now()+60000){gTok=t.t;gTokExp=t.exp;}})();
+function syncSave(){LS.set(SYNCKEY,sync);}
+function tokOk(){return gTok&&Date.now()<gTokExp-60000;}
+function loadGIS(){
+  if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve(true);
+  if(gisP)return gisP;
+  gisP=new Promise(function(res){var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=function(){res(true);};sc.onerror=function(){gisP=null;res(false);};document.head.appendChild(sc);});
+  return gisP;
+}
+/* 사용자가 버튼을 누른 순간에만 호출: 구글 로그인 창이 뜰 수 있음 */
+function getToken(){
+  if(tokOk())return Promise.resolve(gTok);
+  return loadGIS().then(function(ok){
+    if(!ok)throw new Error('구글 로그인 스크립트를 불러오지 못했어요 (인터넷 확인)');
+    return new Promise(function(res,rej){
+      var tc=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:GSCOPE,hint:sync.email||undefined,
+        callback:function(r){if(r&&r.access_token){gTok=r.access_token;gTokExp=Date.now()+(+r.expires_in||3600)*1000;LS.set(TOKKEY,{t:gTok,exp:gTokExp});res(gTok);}else rej(new Error((r&&r.error)||'로그인이 취소됐어요'));},
+        error_callback:function(e){rej(new Error(e&&e.type==='popup_closed'?'로그인 창이 닫혔어요':'로그인 창을 열지 못했어요'));}});
+      tc.requestAccessToken({prompt:sync.on?'':'consent'});
+    });
+  });
+}
+function gfetch(url,opt){
+  opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+gTok},opt.headers||{});
+  return fetch(url,opt).then(function(r){
+    if(r.status===401){gTok=null;gTokExp=0;LS.del(TOKKEY);throw new Error('auth');}
+    if(r.status===404){var e=new Error('notfound');e.code=404;throw e;}
+    if(!r.ok)throw new Error('http '+r.status);
+    return r;
+  });
+}
+var DAPI='https://www.googleapis.com/drive/v3/files',UAPI='https://www.googleapis.com/upload/drive/v3/files';
+function dFind(){return gfetch(DAPI+'?spaces=appDataFolder&fields=files(id,modifiedTime)&q='+encodeURIComponent("name='"+DFILE+"' and trashed=false")).then(function(r){return r.json();}).then(function(j){return (j.files&&j.files[0])||null;});}
+function dMeta(id){return gfetch(DAPI+'/'+id+'?fields=id,modifiedTime').then(function(r){return r.json();});}
+function dGet(id){return gfetch(DAPI+'/'+id+'?alt=media').then(function(r){return r.json();});}
+function bundle(){var bgs={};state.trips.forEach(function(t){var g=LS.get(BGKEY+t.id,null);if(g)bgs[t.id]=g;});return JSON.stringify({app:'jplanner',version:2,savedAt:new Date().toISOString(),data:state,bgs:bgs});}
+function dPut(id){
+  var body=bundle();
+  if(id)return gfetch(UAPI+'/'+id+'?uploadType=media&fields=id,modifiedTime',{method:'PATCH',headers:{'Content-Type':'application/json'},body:body}).then(function(r){return r.json();});
+  var bd='jp'+Date.now().toString(36),meta={name:DFILE,parents:['appDataFolder']};
+  var mp='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
+  return gfetch(UAPI+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp}).then(function(r){return r.json();});
+}
+function applyRemote(j){
+  if(!j||!j.data||!Array.isArray(j.data.trips)||!j.data.trips.length)throw new Error('드라이브 데이터 형식이 이상해요');
+  var nt=j.data.trips.map(normTrip);
+  state.trips.forEach(function(t){if(!nt.some(function(x){return x.id===t.id;}))LS.del(BGKEY+t.id);});
+  state={trips:nt,activeId:j.data.activeId};
+  if(!state.trips.some(function(t){return t.id===state.activeId;}))state.activeId=state.trips[0].id;
+  if(j.bgs)Object.keys(j.bgs).forEach(function(id){LS.set(BGKEY+id,j.bgs[id]);});
+  if(!saveLocal())throw new Error('이 기기 저장 공간이 부족해요');
+  selDay=defaultDay(trip());ovIdx=0;renderAll();
+}
+function syncUI(){
+  var bar=$('#syncBar');
+  if(!sync.on){bar.classList.add('hidden');return;}
+  if(!tokOk()){$('#syncMsg').textContent=sync.dirty?'바뀐 내용이 구글 드라이브에 아직 안 올라갔어요':'구글 동기화를 이어서 하려면 다시 연결해 주세요';$('#syncGo').textContent='연결';bar.classList.remove('hidden');}
+  else if(syncErr){$('#syncMsg').textContent='동기화 실패: '+syncErr;$('#syncGo').textContent='다시 시도';bar.classList.remove('hidden');}
+  else bar.classList.add('hidden');
+}
+function onLocalChange(){
+  if(typeof sync!=='object'||!sync||!sync.on)return;
+  sync.dirty=true;syncSave();
+  clearTimeout(pushT);pushT=setTimeout(function(){syncNow(false);},2000);
+  syncUI();
+}
+/* 동기화 한 번: 드라이브가 더 최신이면 받고, 이 기기가 바뀌었으면 올림. 둘 다 바뀌면 물어봄 */
+function syncNow(manual){
+  if(!sync.on||syncBusy)return Promise.resolve();
+  if(!tokOk()){syncUI();if(manual)toast('구글 계정을 다시 연결해 주세요');return Promise.resolve();}
+  if(!navigator.onLine){if(manual)toast('인터넷에 연결되어 있지 않아요');return Promise.resolve();}
+  syncBusy=true;
+  var p=sync.fileId?dMeta(sync.fileId).catch(function(e){if(e.code===404){sync.fileId='';return null;}throw e;}):dFind();
+  return p.then(function(meta){
+    if(meta&&!sync.fileId)sync.fileId=meta.id;
+    var remoteChanged=meta&&meta.modifiedTime!==sync.remoteTime;
+    if(remoteChanged&&sync.dirty){syncBusy=false;conflictSheet(meta);return;}
+    if(remoteChanged){
+      return dGet(meta.id).then(function(j){applyRemote(j);sync.remoteTime=meta.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();toast('다른 기기에서 바뀐 내용을 받아왔어요');});
+    }
+    if(sync.dirty||!meta){
+      return dPut(meta?meta.id:'').then(function(r){sync.fileId=r.id;sync.remoteTime=r.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();if(manual)toast('구글 드라이브에 저장했어요');});
+    }
+    sync.lastAt=Date.now();syncSave();if(manual)toast('이미 최신 상태예요');
+  }).then(function(){syncBusy=false;syncErr='';syncUI();},function(e){syncBusy=false;syncErr=e.message==='auth'?'':(e.message||'알 수 없는 오류');syncUI();if(manual&&syncErr)toast('동기화 실패: '+syncErr);});
+}
+function conflictSheet(meta){
+  var d=new Date(meta.modifiedTime);
+  var html='<div class="note" style="margin:0 0 12px">이 기기와 구글 드라이브 양쪽에서 내용이 바뀌었어요. 어느 쪽을 남길지 골라 주세요.</div>'+
+    '<div class="hint" style="margin-bottom:12px">드라이브 마지막 저장: '+(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'<br>버리는 쪽 내용은 가져오기 되돌리기 목록에 백업해 둬요(첨부파일 제외).</div>'+
+    '<div class="btnrow"><button class="btn pri" id="cfRemote">드라이브 내용 받기</button></div>'+
+    '<div class="btnrow" style="margin-top:8px"><button class="btn" id="cfLocal">이 기기 내용으로 덮어쓰기</button></div>'+
+    '<div class="btnrow" style="margin-top:8px"><button class="btn" id="cfLater">나중에</button></div>';
+  openSheet('어느 쪽을 남길까요?',html,function(b){
+    $('#cfLater',b).addEventListener('click',closeSheet);
+    $('#cfRemote',b).addEventListener('click',function(){
+      backupAll('드라이브 받기 전 이 기기 내용');syncBusy=true;
+      dGet(meta.id).then(function(j){applyRemote(j);sync.remoteTime=meta.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();syncBusy=false;closeSheet();toast('드라이브 내용으로 바꿨어요');syncUI();},function(e){syncBusy=false;toast('받기 실패: '+e.message);});
+    });
+    $('#cfLocal',b).addEventListener('click',function(){
+      syncBusy=true;
+      dPut(meta.id).then(function(r){sync.fileId=r.id;sync.remoteTime=r.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();syncBusy=false;closeSheet();toast('이 기기 내용으로 드라이브를 덮어썼어요');syncUI();},function(e){syncBusy=false;toast('올리기 실패: '+e.message);});
+    });
+  });
+}
+function backupAll(label){
+  var e={at:Date.now(),activeId:state.activeId,docsStripped:true,added:[],label:label,
+    trips:state.trips.map(function(t){var c=JSON.parse(JSON.stringify(t));c.items.forEach(function(i){if(i.userDocs&&i.userDocs.length){i.userDocs=[];i._docsStripped=true;}});return c;})};
+  var a=getBackups();a.unshift(e);a=a.slice(0,5);while(a.length){if(LS.set(BKKEY,a))return;a.pop();}
+}
+function connectGoogle(){
+  getToken().then(function(){
+    return gfetch('https://www.googleapis.com/oauth2/v3/userinfo').then(function(r){return r.json();}).then(function(u){sync.email=u.email||'';});
+  }).then(function(){return dFind();}).then(function(f){
+    if(!f){return dPut('').then(function(r){sync={on:true,email:sync.email,fileId:r.id,remoteTime:r.modifiedTime,dirty:false,lastAt:Date.now()};syncSave();syncErr='';syncUI();closeSheet();toast('구글 드라이브와 연결했어요. 이제 자동으로 동기화돼요');});}
+    return dGet(f.id).then(function(j){
+      var n=j&&j.data&&Array.isArray(j.data.trips)?j.data.trips.length:0,d=new Date(f.modifiedTime);
+      var html='<div class="note" style="margin:0 0 12px">'+esc(sync.email)+' 드라이브에 이미 저장된 데이터가 있어요.<br>여행 '+n+'개 · 마지막 저장 '+(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</div>'+
+        '<div class="hint" style="margin-bottom:12px">다른 기기에서 이미 연결했다면 [드라이브 데이터 쓰기]를 고르세요. 이 기기 데이터는 가져오기 되돌리기 목록에 백업돼요(첨부파일 제외).</div>'+
+        '<div class="btnrow"><button class="btn pri" id="cnRemote">드라이브 데이터 쓰기</button></div>'+
+        '<div class="btnrow" style="margin-top:8px"><button class="btn" id="cnLocal">이 기기 데이터로 덮어쓰기</button></div>';
+      openSheet('구글 드라이브 연결',html,function(b){
+        $('#cnRemote',b).addEventListener('click',function(){try{backupAll('드라이브 연결 전 이 기기 내용');applyRemote(j);sync={on:true,email:sync.email,fileId:f.id,remoteTime:f.modifiedTime,dirty:false,lastAt:Date.now()};syncSave();syncErr='';syncUI();closeSheet();toast('드라이브 데이터를 불러왔어요. 이제 자동으로 동기화돼요');}catch(e){toast(e.message);}});
+        $('#cnLocal',b).addEventListener('click',function(){dPut(f.id).then(function(r){sync={on:true,email:sync.email,fileId:r.id,remoteTime:r.modifiedTime,dirty:false,lastAt:Date.now()};syncSave();syncErr='';syncUI();closeSheet();toast('이 기기 데이터로 드라이브를 덮어썼어요');},function(e){toast('실패: '+e.message);});});
+      });
+    });
+  }).catch(function(e){toast(e.message==='auth'?'구글 인증이 만료됐어요. 다시 시도해 주세요':e.message);});
+}
+function disconnectGoogle(){
+  try{if(gTok&&window.google&&google.accounts)google.accounts.oauth2.revoke(gTok,function(){});}catch(e){}
+  gTok=null;gTokExp=0;LS.del(TOKKEY);sync={on:false};syncSave();syncErr='';syncUI();
+}
+function syncSettingsHTML(){
+  if(!sync.on)return '<div class="setgrp"><h4>구글 계정 동기화</h4><button class="setrow" id="gConn"><span>구글 드라이브로 동기화하기<br><small>폰·컴퓨터에서 같은 데이터를 써요. 데이터는 내 구글 드라이브의 숨김 앱 폴더에 저장돼요</small></span><span class="go">연결</span></button></div>';
+  var last=sync.lastAt?new Date(sync.lastAt):null;
+  return '<div class="setgrp"><h4>구글 계정 동기화</h4><div class="setrow" style="display:block"><span>'+esc(sync.email||'연결됨')+'<br><small>'+(sync.dirty?'올라가지 않은 변경 있음 · ':'')+(last?'마지막 동기화 '+(last.getMonth()+1)+'/'+last.getDate()+' '+pad(last.getHours())+':'+pad(last.getMinutes()):'')+(tokOk()?'':' · 다시 연결 필요')+'</small></span></div>'+
+    '<button class="setrow" id="gSync"><span>지금 동기화</span><span class="go">동기화</span></button>'+
+    '<button class="setrow dng" id="gOff"><span>연동 해제<br><small>이 기기와 드라이브의 데이터는 그대로 남아요</small></span><span class="go">해제</span></button></div>';
+}
+function wireSyncSettings(b){
+  var c=$('#gConn',b);if(c)c.addEventListener('click',connectGoogle);
+  var s=$('#gSync',b);if(s)s.addEventListener('click',function(){(tokOk()?Promise.resolve():getToken()).then(function(){return syncNow(true);}).then(function(){closeSheet();}).catch(function(e){toast(e.message);});});
+  var o=$('#gOff',b);if(o)o.addEventListener('click',function(){arm(this.querySelector('.go'),'한 번 더',function(){disconnectGoogle();closeSheet();toast('구글 동기화를 해제했어요');});});
+}
+$('#syncGo').addEventListener('click',function(){getToken().then(function(){syncErr='';return syncNow(true);}).catch(function(e){toast(e.message);});});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&sync.on){syncUI();if(tokOk())syncNow(false);}});
+window.addEventListener('online',function(){if(sync.on&&tokOk())syncNow(false);});
+
 function renderAll(){renderTop();renderDayTabs();renderPlan();if(page==='ov')renderOverview();if(page==='budget')renderBudget();if(page==='check')renderCheck();if(page==='places')renderPlaces();}
 renderAll();
 setupPWA();
+if(sync.on){syncUI();if(tokOk())syncNow(false);}
 checkAlarms();
 window.addEventListener('resize',function(){if(map&&page==='ov')map.invalidateSize();});
 })();
