@@ -1028,6 +1028,7 @@ function settingsSheet(){
     '<div class="setrow"><span>테마<br><small>시스템은 폰 다크 모드를 따라가요</small></span><span class="viewchips" id="thChips">'+[['system','시스템'],['light','라이트'],['dark','다크']].map(function(x){return '<button data-v="'+x[0]+'" class="'+(themePref===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</span></div></div>'+
     '<div class="setgrp"><h4>Claude와 주고받기</h4><button class="setrow" id="sSend"><span>Claude에게 보내기<br><small>지금 여행의 최신 내용을 안내문과 함께 복사해요. 채팅에 붙여넣으세요</small></span><span class="go">복사</span></button><button class="setrow" id="sUpd"><span>클립보드의 JSON 적용<br><small>Claude가 준 JSON을 복사한 뒤 누르세요</small></span><span class="go">업데이트</span></button>'+
     '<button class="setrow" id="sPaste"><span>직접 붙여넣기·파일로 업데이트</span><span class="go">열기</span></button>'+
+    '<div class="setrow" style="display:block"><span>저장 공간 사용량<br><small>'+storageText()+'</small></span></div>'+
     '<button class="setrow" id="sUndo"><span>가져오기 되돌리기<br><small>'+(function(){var n=getBackups().length;return n?'자동 백업 '+n+'개 (최근 5개까지 보관)':'아직 가져오기 백업이 없어요';})()+'</small></span><span class="go">열기</span></button></div>'+
     '<div class="setgrp"><h4>데이터</h4><button class="setrow" id="sIcs"><span>전체 일정 캘린더(.ics) 내보내기</span><span class="go">내보내기</span></button>'+
     '<button class="setrow" id="sExport"><span>JSON 백업 내보내기<br><small>모든 여행 + 배경 사진</small></span><span class="go">내보내기</span></button>'+
@@ -1640,13 +1641,26 @@ $('#updFile').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   var r=new FileReader();r.onload=function(){if(!processUpdateText(r.result))toast('UNKNOWN 플래너 JSON 형식이 아니에요');};r.readAsText(f);
 });
+function storageText(){
+  var tot=0,docs=0,bg=0,bk=0;
+  LS.keys().forEach(function(k){var v='';try{v=localStorage.getItem(k)||'';}catch(e){}var n=k.length+v.length;tot+=n;if(k.indexOf(BGKEY)===0)bg+=n;if(k===BKKEY)bk+=n;});
+  state.trips.forEach(function(t){t.items.forEach(function(i){(i.userDocs||[]).forEach(function(d){docs+=(d.data||'').length+(d.name||'').length;});});});
+  var mb=function(n){return (n/1048576).toFixed(n<104858?2:1)+'MB';};
+  var pct=Math.round(tot/(5*1048576)*100);
+  return '약 '+mb(tot)+' / 5MB ('+pct+'%) · 첨부파일 '+mb(docs)+' · 배경 사진 '+mb(bg)+' · 백업 '+mb(bk)+(pct>=80?' · 공간이 얼마 안 남았어요. 큰 첨부파일이나 배경 사진을 정리해 주세요':'');
+}
 /* 가져오기 백업 (최근 5개) */
 var BKKEY='jplanner.backups';
 function getBackups(){var a=LS.get(BKKEY,[]);return Array.isArray(a)?a:[];}
 function pushBackup(plans){
   var e={at:Date.now(),activeId:state.activeId,
-    trips:plans.filter(function(p){return p.ex;}).map(function(p){return JSON.parse(JSON.stringify(p.ex));}),
-    added:[],label:plans.map(function(p){return p.ex?p.ex.title:p.inc.title;}).join(', ')};
+    trips:plans.filter(function(p){return p.ex;}).map(function(p){
+      /* 첨부파일은 가져오기로 바뀌지 않으므로 백업에서 뺀다. 단, 이번에 삭제되는 일정의 첨부파일은 남긴다 */
+      var keep=(p.ops&&p.ops.dels||[]).map(function(d){return d.id;});
+      var c=JSON.parse(JSON.stringify(p.ex));
+      c.items.forEach(function(i){if(keep.indexOf(i.id)<0&&i.userDocs&&i.userDocs.length){i.userDocs=[];i._docsStripped=true;}});
+      return c;}),
+    docsStripped:true,added:[],label:plans.map(function(p){return p.ex?p.ex.title:p.inc.title;}).join(', ')};
   var a=getBackups();a.unshift(e);a=a.slice(0,5);
   while(a.length){if(LS.set(BKKEY,a))return e;a.pop();}
   return null;
@@ -1661,7 +1675,11 @@ function restoreBackup(at){
   var a=getBackups(),idx=-1;a.forEach(function(x,i){if(x.at===at)idx=i;});if(idx<0){toast('백업을 찾지 못했어요');return;}
   var e=a[idx];
   (e.added||[]).forEach(function(id){state.trips=state.trips.filter(function(t){return t.id!==id;});});
-  e.trips.forEach(function(bt){var t=normTrip(bt),i=-1;state.trips.forEach(function(x,k){if(x.id===t.id)i=k;});if(i>=0)state.trips[i]=t;else state.trips.push(t);});
+  e.trips.forEach(function(bt){
+    var cur=state.trips.filter(function(x){return x.id===bt.id;})[0];
+    /* 백업에서 뺀 첨부파일은 지금 앱에 있는 같은 id 일정에서 다시 붙인다 */
+    if(cur)bt.items.forEach(function(bi){if(bi._docsStripped||(e.docsStripped&&!(bi.userDocs&&bi.userDocs.length))){var ci=cur.items.filter(function(x){return x.id===bi.id;})[0];if(ci&&ci.userDocs&&ci.userDocs.length)bi.userDocs=ci.userDocs;}});
+    var t=normTrip(bt),i=-1;state.trips.forEach(function(x,k){if(x.id===t.id)i=k;});if(i>=0)state.trips[i]=t;else state.trips.push(t);});
   if(!state.trips.length){var s0=sample();state.trips=[s0];}
   state.activeId=state.trips.some(function(t){return t.id===e.activeId;})?e.activeId:state.trips[0].id;
   if(!save())return;
