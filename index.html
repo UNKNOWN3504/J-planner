@@ -384,6 +384,9 @@ html[data-theme=dark] .syncbar{background:#2e2717;color:#e8c98a;border-color:#4a
 .syncdot{width:8px;height:8px;border-radius:50%;background:#2f9a7a;display:inline-block;margin-left:2px;flex:none}
 .syncdot.pending{background:var(--gold)}.syncdot.err{background:#c9443a}
 
+.mlink{color:var(--blue);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+html[data-theme=dark] .mlink{color:#9cc4ee}
+
 /* Toast & alarm */
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);z-index:120;background:rgba(28,39,51,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -486,6 +489,21 @@ var LS={
 function $(s,r){return (r||document).querySelector(s);}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+/* 메모 속 URL을 눌러서 열 수 있는 링크로 (나머지 글자는 그대로 이스케이프) */
+function linkify(t){
+  var str=String(t==null?'':t),re=/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi,out='',last=0,m;
+  while((m=re.exec(str))){
+    var url=m[0],trail='';
+    var cnt=function(c){return url.split(c).length-1;};
+    while(/[)\].,;:!?。，」』'"]$/.test(url)&&!(url.slice(-1)===')'&&cnt('(')>=cnt(')'))){trail=url.slice(-1)+trail;url=url.slice(0,-1);}
+    out+=esc(str.slice(last,m.index));
+    var href=/^www\./i.test(url)?'https://'+url:url,show=url.replace(/^https?:\/\//i,'');
+    if(show.length>42)show=show.slice(0,40)+'…';
+    out+='<a class="mlink" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(show)+'</a>'+esc(trail);
+    last=m.index+m[0].length;
+  }
+  return out+esc(str.slice(last));
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad(n){return (n<10?'0':'')+n;}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -697,7 +715,7 @@ function cardHTML(it){
     '<div class="r1">'+(it.time?'<span class="tm">'+esc(it.time)+'</span>':'')+'<span class="nm">'+esc(it.name||'(이름 없음)')+'</span>'+(it.alarm?'<span class="badge al">⏰ '+esc(it.alarm)+'</span>':'')+'</div>'+
     '<div class="r2"><span class="ct" style="color:'+c.c+'">'+esc(it.cat)+'</span>'+(it.move?'<span class="badge mv">'+esc(it.move)+'</span>':'')+(nd?'<span class="badge">📎 '+nd+'</span>':'')+'</div>'+
     (it.place?'<div class="plc">📍 '+esc(it.place)+'</div>':'')+
-    (it.memo?'<p class="memo">'+esc(it.memo)+'</p>':'')+
+    (it.memo?'<p class="memo">'+linkify(it.memo)+'</p>':'')+
     '<div class="acts"><button class="pri" data-act="dir">길찾기</button><button data-act="map">지도보기</button><button data-act="ics">캘린더</button><button data-act="exp">지출</button><button data-act="docs">첨부파일'+(nd?' '+nd:'')+'</button><button data-act="edit">편집</button><button class="del" data-act="del">삭제</button></div>'+
     '</div></article>';
 }
@@ -1263,7 +1281,7 @@ function renderPlaces(){
       '<div class="r1"><span class="nm">'+esc(p.name)+'</span>'+(p.must?'<span class="must">★</span>':'')+'</div>'+
       '<div class="r2">'+(p.city?'<span class="badge">'+esc(p.city)+'</span>':'')+'<span class="badge">'+esc(p.kind)+'</span>'+(p.price?'<span class="badge">'+esc(p.price)+'</span>':'')+(p.reserve?'<span class="badge rs">예약 필요</span>':'')+
         (p.closed&&p.closed.length?'<span class="badge rs">'+esc(closedTxt(p.closed))+'</span>':'')+(it?'<span class="badge sc">일정 '+esc(mdShort(it.day))+(it.time?' '+esc(it.time):'')+'</span>':'')+(it&&isClosed(p,it.day)?'<span class="badge rs">⚠ 그날 휴무</span>':'')+(p.visited?'<span class="badge">다녀옴</span>':'')+'</div>'+
-      (p.hours?'<p class="memo hrs">영업 '+esc(p.hours)+'</p>':'')+(p.memo?'<p class="memo">'+esc(p.memo)+'</p>':'')+
+      (p.hours?'<p class="memo hrs">영업 '+esc(p.hours)+'</p>':'')+(p.memo?'<p class="memo">'+linkify(p.memo)+'</p>':'')+
       '<div class="acts"><button class="pri" data-pa="map">지도보기</button>'+(it?'<button data-pa="goto">일정 보기</button>':'<button data-pa="sched">일정에 넣기</button>')+'<button data-pa="visit">'+(p.visited?'다녀옴 취소':'다녀옴')+'</button><button data-pa="edit">편집</button></div>'+
       '</div></article>';
   }).join('');
@@ -1879,7 +1897,7 @@ function renderOvInfo(){
   }
   var p=ovPts[ovIdx],nx=ovPts[ovIdx+1],c=cat(p.cat),n=ovPts.length;
   box.innerHTML='<div class="now"><div class="num" style="background:'+c.c+'">'+(ovIdx+1)+'</div><div style="min-width:0;flex:1"><div class="t1">'+c.e+' '+esc(p.name)+'</div><div class="t2">'+esc(p.time||'시간 미정')+' · '+esc(p.cat)+(p.move?' · '+esc(p.move)+'(으)로 도착':'')+(p.place?' · '+esc(p.place):'')+'</div></div></div>'+
-    (p.memo?'<div class="nx">'+esc(p.memo)+'</div>':'')+
+    (p.memo?'<div class="nx">'+linkify(p.memo)+'</div>':'')+
     (nx?'<div class="nx">다음: <b>'+esc(nx.time||'')+' '+esc(nx.name)+'</b>'+(nx.move?' · '+esc(nx.move):'')+'</div>':'<div class="nx">오늘의 마지막 일정이에요</div>')+
     '<div class="prog"><span>오늘의 여정 '+(ovIdx+1)+'/'+n+'</span><div class="bar"><i style="width:'+((ovIdx+1)/n*100)+'%"></i></div></div>'+
     '<div class="ovbtns"><button id="ovPrev">이전</button><button class="nowb" id="ovNow">지금</button><button id="ovNext">다음</button></div>';
