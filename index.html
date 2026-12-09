@@ -2017,11 +2017,13 @@ $('#updBtn').addEventListener('click',updateFromClipboard);
 
 /* ---------- Google Drive 동기화 ---------- */
 var GCID='997146521016-4cf1ho8agd952ecoeiitd935tbuqch7p.apps.googleusercontent.com';
-var GSCOPE='https://www.googleapis.com/auth/drive.appdata openid email';
+var GSCOPE='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.file openid email';
+var FSCOPE='https://www.googleapis.com/auth/drive.file',APP_VERSION='2026.12.10';
 var SYNCKEY='jplanner.sync',TOKKEY='jplanner.gtok',DFILE='unknown-planner-data.json';
 var sync=LS.get(SYNCKEY,{})||{};
-var gTok=null,gTokExp=0,gisP=null,pushT=null,syncBusy=false,syncErr='';
-(function(){var t=LS.get(TOKKEY,null);if(t&&t.t&&t.exp>Date.now()+60000){gTok=t.t;gTokExp=t.exp;}})();
+var gTok=null,gTokExp=0,gTokSc='',gisP=null,pushT=null,syncBusy=false,syncErr='';
+(function(){var t=LS.get(TOKKEY,null);if(t&&t.t&&t.exp>Date.now()+60000){gTok=t.t;gTokExp=t.exp;gTokSc=t.sc||'';}})();
+function hasFileScope(){return tokOk()&&gTokSc.indexOf(FSCOPE)>=0;}
 function syncSave(){LS.set(SYNCKEY,sync);}
 function tokOk(){return gTok&&Date.now()<gTokExp-60000;}
 function loadGIS(){
@@ -2031,22 +2033,22 @@ function loadGIS(){
   return gisP;
 }
 /* 사용자가 버튼을 누른 순간에만 호출: 구글 로그인 창이 뜰 수 있음 */
-function getToken(){
-  if(tokOk())return Promise.resolve(gTok);
+function getToken(force){
+  if(tokOk()&&!force)return Promise.resolve(gTok);
   return loadGIS().then(function(ok){
     if(!ok)throw new Error('구글 로그인 스크립트를 불러오지 못했어요 (인터넷 확인)');
     return new Promise(function(res,rej){
       var tc=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:GSCOPE,hint:sync.email||undefined,
-        callback:function(r){if(r&&r.access_token){gTok=r.access_token;gTokExp=Date.now()+(+r.expires_in||3600)*1000;LS.set(TOKKEY,{t:gTok,exp:gTokExp});res(gTok);}else rej(new Error((r&&r.error)||'로그인이 취소됐어요'));},
+        callback:function(r){if(r&&r.access_token){gTok=r.access_token;gTokExp=Date.now()+(+r.expires_in||3600)*1000;gTokSc=r.scope||'';LS.set(TOKKEY,{t:gTok,exp:gTokExp,sc:gTokSc});if(sync.on){sync.scopeAsked=true;syncSave();}res(gTok);}else rej(new Error((r&&r.error)||'로그인이 취소됐어요'));},
         error_callback:function(e){rej(new Error(e&&e.type==='popup_closed'?'로그인 창이 닫혔어요':'로그인 창을 열지 못했어요'));}});
-      tc.requestAccessToken({prompt:sync.on?'':'consent'});
+      tc.requestAccessToken({prompt:(sync.on&&!force)?'':'consent'});
     });
   });
 }
 function gfetch(url,opt){
   opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+gTok},opt.headers||{});
   return fetch(url,opt).then(function(r){
-    if(r.status===401){gTok=null;gTokExp=0;LS.del(TOKKEY);throw new Error('auth');}
+    if(r.status===401){gTok=null;gTokExp=0;gTokSc='';LS.del(TOKKEY);throw new Error('auth');}
     if(r.status===404){var e=new Error('notfound');e.code=404;throw e;}
     if(!r.ok)throw new Error('http '+r.status);
     return r;
@@ -2079,6 +2081,7 @@ function syncUI(){
   if(!sync.on){bar.classList.add('hidden');return;}
   if(!tokOk()){$('#syncMsg').textContent=sync.dirty?'바뀐 내용이 구글 드라이브에 아직 안 올라갔어요':'구글 동기화를 이어서 하려면 다시 연결해 주세요';$('#syncGo').textContent='연결';bar.classList.remove('hidden');}
   else if(syncErr){$('#syncMsg').textContent='동기화 실패: '+syncErr;$('#syncGo').textContent='다시 시도';bar.classList.remove('hidden');}
+  else if(!hasFileScope()&&!sync.scopeAsked){$('#syncMsg').textContent='드라이브 읽기용 사본을 저장하려면 구글에 한 번 다시 로그인해 주세요';$('#syncGo').textContent='다시 로그인';bar.classList.remove('hidden');}
   else bar.classList.add('hidden');
 }
 function onLocalChange(){
@@ -2102,11 +2105,77 @@ function syncNow(manual){
       return dGet(meta.id).then(function(j){applyRemote(j);sync.remoteTime=meta.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();toast('다른 기기에서 바뀐 내용을 받아왔어요');});
     }
     if(sync.dirty||!meta){
-      return dPut(meta?meta.id:'').then(function(r){sync.fileId=r.id;sync.remoteTime=r.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();if(manual)toast('구글 드라이브에 저장했어요');});
+      return dPut(meta?meta.id:'').then(function(r){sync.fileId=r.id;sync.remoteTime=r.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();if(manual)toast('구글 드라이브에 저장했어요');afterUpload();});
     }
     sync.lastAt=Date.now();syncSave();if(manual)toast('이미 최신 상태예요');
   }).then(function(){syncBusy=false;syncErr='';syncUI();},function(e){syncBusy=false;syncErr=e.message==='auth'?'':(e.message||'알 수 없는 오류');syncUI();if(manual&&syncErr)toast('동기화 실패: '+syncErr);});
 }
+/* ---------- 드라이브 읽기용 사본 (쓰기 전용, 앱은 절대 읽지 않음) ---------- */
+var COPYKEY='jplanner.copy',CFOLDER='UNKNOWN 플래너',CFILE='UNKNOWN플래너_export.json';
+var copySt=LS.get(COPYKEY,{})||{},copyBusy=false,copyAgain=false;
+function copySave(){LS.set(COPYKEY,copySt);}
+function isoLocal(d){var o=-d.getTimezoneOffset(),sg=o>=0?'+':'-';o=Math.abs(o);
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+sg+pad(Math.floor(o/60))+':'+pad(o%60);}
+function exportJSON(){
+  return JSON.stringify({exportedAt:isoLocal(new Date()),appVersion:APP_VERSION,activeId:state.activeId,trips:state.trips.map(claudeSnapshot)},null,1);
+}
+function qEsc(v){return String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function cMeta(id){return gfetch(DAPI+'/'+id+'?fields=id,trashed').then(function(r){return r.json();}).then(function(m){return m&&!m.trashed?m:null;},function(e){if(e.code===404)return null;throw e;});}
+function cSearch(q){return gfetch(DAPI+'?spaces=drive&orderBy=modifiedTime%20desc&fields=files(id)&q='+encodeURIComponent(q+' and trashed=false')).then(function(r){return r.json();}).then(function(j){return (j.files&&j.files[0])||null;});}
+function cCreate(meta,body){
+  if(body==null)return gfetch(DAPI+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta)}).then(function(r){return r.json();});
+  var bd='jc'+Date.now().toString(36);
+  var mp='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+body+'\r\n--'+bd+'--';
+  return gfetch(UAPI+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp}).then(function(r){return r.json();});
+}
+function copyFolder(){
+  return (copySt.folderId?cMeta(copySt.folderId):Promise.resolve(null)).then(function(m){
+    if(m)return m.id;
+    return cSearch("name='"+qEsc(CFOLDER)+"' and mimeType='application/vnd.google-apps.folder' and 'root' in parents").then(function(f){
+      if(f)return f.id;
+      return cCreate({name:CFOLDER,mimeType:'application/vnd.google-apps.folder',parents:['root']}).then(function(r){return r.id;});
+    });
+  }).then(function(id){copySt.folderId=id;return id;});
+}
+function copyWrite(body){
+  return (copySt.fileId?cMeta(copySt.fileId):Promise.resolve(null)).then(function(m){
+    if(m)return m.id;
+    return copyFolder().then(function(fid){
+      return cSearch("name='"+qEsc(CFILE)+"' and '"+qEsc(fid)+"' in parents").then(function(f){
+        if(f)return f.id;
+        return cCreate({name:CFILE,mimeType:'application/json',parents:[fid]},body).then(function(r){return {created:r.id};});
+      });
+    });
+  }).then(function(x){
+    if(x&&x.created){copySt.fileId=x.created;return;}
+    copySt.fileId=x;
+    return gfetch(UAPI+'/'+x+'?uploadType=media&fields=id',{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body:body});
+  });
+}
+/* 실패해도 동기화에는 영향 없음: 에러는 콘솔과 설정 화면 상태로만 */
+function saveCopy(manual){
+  if(!sync.on||!tokOk())return Promise.resolve();
+  if(!hasFileScope()){copySt.err='권한 없음 (다시 로그인 필요)';copySave();if(manual)toast('읽기용 사본을 저장하려면 다시 로그인해 주세요');return Promise.resolve();}
+  if(copyBusy){copyAgain=true;return Promise.resolve();}
+  copyBusy=true;
+  var body;try{body=exportJSON();}catch(e){body=null;}
+  return (body?copyWrite(body):Promise.reject(new Error('내보내기 데이터를 만들지 못했어요'))).then(function(){
+    copySt.lastAt=Date.now();copySt.err='';copySave();if(manual)toast('드라이브 "'+CFOLDER+'" 폴더에 사본을 저장했어요');
+  },function(e){
+    var m=e&&e.message==='auth'?'인증 만료':(e&&e.message)||'알 수 없는 오류';
+    copySt.err=m;copySave();try{console.warn('[UNKNOWN 플래너] 읽기용 사본 저장 실패:',e);}catch(x){}
+    if(manual)toast('사본 저장 실패: '+m);
+  }).then(function(){copyBusy=false;refreshCopyRow();if(copyAgain){copyAgain=false;return saveCopy(false);}});
+}
+function afterUpload(){try{saveCopy(false);}catch(e){try{console.warn(e);}catch(x){}}}
+function fmtAt(t){var d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function copyStatusText(){
+  if(!hasFileScope()&&tokOk())return '권한 추가 필요: 아래 버튼으로 구글에 다시 로그인해 주세요';
+  var s='마지막 사본 저장: '+(copySt.lastAt?fmtAt(copySt.lastAt):'없음');
+  if(copySt.err)s+=' · 실패: '+copySt.err;
+  return s;
+}
+function refreshCopyRow(){var el=document.getElementById('cpStat');if(el)el.textContent=copyStatusText();}
 function conflictSheet(meta){
   var d=new Date(meta.modifiedTime);
   var html='<div class="note" style="margin:0 0 12px">이 기기와 구글 드라이브 양쪽에서 내용이 바뀌었어요. 어느 쪽을 남길지 골라 주세요.</div>'+
@@ -2122,7 +2191,7 @@ function conflictSheet(meta){
     });
     $('#cfLocal',b).addEventListener('click',function(){
       syncBusy=true;
-      dPut(meta.id).then(function(r){sync.fileId=r.id;sync.remoteTime=r.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();syncBusy=false;closeSheet();toast('이 기기 내용으로 드라이브를 덮어썼어요');syncUI();},function(e){syncBusy=false;toast('올리기 실패: '+e.message);});
+      dPut(meta.id).then(function(r){sync.fileId=r.id;sync.remoteTime=r.modifiedTime;sync.dirty=false;sync.lastAt=Date.now();syncSave();syncBusy=false;closeSheet();toast('이 기기 내용으로 드라이브를 덮어썼어요');syncUI();afterUpload();},function(e){syncBusy=false;toast('올리기 실패: '+e.message);});
     });
   });
 }
@@ -2135,7 +2204,7 @@ function connectGoogle(){
   getToken().then(function(){
     return gfetch('https://www.googleapis.com/oauth2/v3/userinfo').then(function(r){return r.json();}).then(function(u){sync.email=u.email||'';});
   }).then(function(){return dFind();}).then(function(f){
-    if(!f){return dPut('').then(function(r){sync={on:true,email:sync.email,fileId:r.id,remoteTime:r.modifiedTime,dirty:false,lastAt:Date.now()};syncSave();syncErr='';syncUI();closeSheet();toast('구글 드라이브와 연결했어요. 이제 자동으로 동기화돼요');});}
+    if(!f){return dPut('').then(function(r){sync={on:true,email:sync.email,fileId:r.id,remoteTime:r.modifiedTime,dirty:false,lastAt:Date.now(),scopeAsked:true};syncSave();syncErr='';syncUI();closeSheet();toast('구글 드라이브와 연결했어요. 이제 자동으로 동기화돼요');afterUpload();});}
     return dGet(f.id).then(function(j){
       var n=j&&j.data&&Array.isArray(j.data.trips)?j.data.trips.length:0,d=new Date(f.modifiedTime);
       var html='<div class="note" style="margin:0 0 12px">'+esc(sync.email)+' 드라이브에 이미 저장된 데이터가 있어요.<br>여행 '+n+'개 · 마지막 저장 '+(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</div>'+
@@ -2143,29 +2212,31 @@ function connectGoogle(){
         '<div class="btnrow"><button class="btn pri" id="cnRemote">드라이브 데이터 쓰기</button></div>'+
         '<div class="btnrow" style="margin-top:8px"><button class="btn" id="cnLocal">이 기기 데이터로 덮어쓰기</button></div>';
       openSheet('구글 드라이브 연결',html,function(b){
-        $('#cnRemote',b).addEventListener('click',function(){try{backupAll('드라이브 연결 전 이 기기 내용');applyRemote(j);sync={on:true,email:sync.email,fileId:f.id,remoteTime:f.modifiedTime,dirty:false,lastAt:Date.now()};syncSave();syncErr='';syncUI();closeSheet();toast('드라이브 데이터를 불러왔어요. 이제 자동으로 동기화돼요');}catch(e){toast(e.message);}});
-        $('#cnLocal',b).addEventListener('click',function(){dPut(f.id).then(function(r){sync={on:true,email:sync.email,fileId:r.id,remoteTime:r.modifiedTime,dirty:false,lastAt:Date.now()};syncSave();syncErr='';syncUI();closeSheet();toast('이 기기 데이터로 드라이브를 덮어썼어요');},function(e){toast('실패: '+e.message);});});
+        $('#cnRemote',b).addEventListener('click',function(){try{backupAll('드라이브 연결 전 이 기기 내용');applyRemote(j);sync={on:true,email:sync.email,fileId:f.id,remoteTime:f.modifiedTime,dirty:false,lastAt:Date.now(),scopeAsked:true};syncSave();syncErr='';syncUI();closeSheet();toast('드라이브 데이터를 불러왔어요. 이제 자동으로 동기화돼요');}catch(e){toast(e.message);}});
+        $('#cnLocal',b).addEventListener('click',function(){dPut(f.id).then(function(r){sync={on:true,email:sync.email,fileId:r.id,remoteTime:r.modifiedTime,dirty:false,lastAt:Date.now(),scopeAsked:true};syncSave();syncErr='';syncUI();closeSheet();toast('이 기기 데이터로 드라이브를 덮어썼어요');afterUpload();},function(e){toast('실패: '+e.message);});});
       });
     });
   }).catch(function(e){toast(e.message==='auth'?'구글 인증이 만료됐어요. 다시 시도해 주세요':e.message);});
 }
 function disconnectGoogle(){
   try{if(gTok&&window.google&&google.accounts)google.accounts.oauth2.revoke(gTok,function(){});}catch(e){}
-  gTok=null;gTokExp=0;LS.del(TOKKEY);sync={on:false};syncSave();syncErr='';syncUI();
+  gTok=null;gTokExp=0;gTokSc='';LS.del(TOKKEY);sync={on:false};syncSave();syncErr='';syncUI();
 }
 function syncSettingsHTML(){
   if(!sync.on)return '<div class="setgrp"><h4>구글 계정 동기화</h4><button class="setrow" id="gConn"><span>구글 드라이브로 동기화하기<br><small>폰·컴퓨터에서 같은 데이터를 써요. 데이터는 내 구글 드라이브의 숨김 앱 폴더에 저장돼요</small></span><span class="go">연결</span></button></div>';
   var last=sync.lastAt?new Date(sync.lastAt):null;
   return '<div class="setgrp"><h4>구글 계정 동기화</h4><div class="setrow" style="display:block"><span>'+esc(sync.email||'연결됨')+'<br><small>'+(sync.dirty?'올라가지 않은 변경 있음 · ':'')+(last?'마지막 동기화 '+(last.getMonth()+1)+'/'+last.getDate()+' '+pad(last.getHours())+':'+pad(last.getMinutes()):'')+(tokOk()?'':' · 다시 연결 필요')+'</small></span></div>'+
     '<button class="setrow" id="gSync"><span>지금 동기화</span><span class="go">동기화</span></button>'+
+    '<button class="setrow" id="gCopy"><span>사본 지금 저장<br><small>내 드라이브 "'+esc(CFOLDER)+'" 폴더의 '+esc(CFILE)+' (다른 프로그램이 읽는 용도)</small><br><small id="cpStat">'+esc(copyStatusText())+'</small></span><span class="go">'+(tokOk()&&!hasFileScope()?'다시 로그인':'저장')+'</span></button>'+
     '<button class="setrow dng" id="gOff"><span>연동 해제<br><small>이 기기와 드라이브의 데이터는 그대로 남아요</small></span><span class="go">해제</span></button></div>';
 }
 function wireSyncSettings(b){
   var c=$('#gConn',b);if(c)c.addEventListener('click',connectGoogle);
   var s=$('#gSync',b);if(s)s.addEventListener('click',function(){(tokOk()?Promise.resolve():getToken()).then(function(){return syncNow(true);}).then(function(){closeSheet();}).catch(function(e){toast(e.message);});});
+  var cp=$('#gCopy',b);if(cp)cp.addEventListener('click',function(){var need=!tokOk()||!hasFileScope();getToken(need&&tokOk()).then(function(){if(!hasFileScope()){refreshCopyRow();toast('드라이브 파일 권한이 허용되지 않아 사본을 저장할 수 없어요');return;}syncUI();return saveCopy(true);}).catch(function(e){toast(e.message);});});
   var o=$('#gOff',b);if(o)o.addEventListener('click',function(){arm(this.querySelector('.go'),'한 번 더',function(){disconnectGoogle();closeSheet();toast('구글 동기화를 해제했어요');});});
 }
-$('#syncGo').addEventListener('click',function(){getToken().then(function(){syncErr='';return syncNow(true);}).catch(function(e){toast(e.message);});});
+$('#syncGo').addEventListener('click',function(){var need=tokOk()&&!hasFileScope()&&!syncErr;getToken(need).then(function(){syncErr='';if(need){syncUI();if(hasFileScope()){toast('다시 로그인했어요. 읽기용 사본을 저장할게요');saveCopy(true);}else toast('드라이브 파일 권한이 허용되지 않아 사본은 저장하지 않아요');return;}return syncNow(true);}).catch(function(e){toast(e.message);});});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&sync.on){syncUI();if(tokOk())syncNow(false);}});
 window.addEventListener('online',function(){if(sync.on&&tokOk())syncNow(false);});
 
